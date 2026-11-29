@@ -47,3 +47,6 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 
 ## PR #6 - 2026-11-30 - Manual migrate workflow
 - Added .github/workflows/migrate.yml (workflow_dispatch only): runs python -m db.migrate on the Neon database and prints the public table count. safety/ is untouched.
+
+## PR #7 - 2026-11-30 - Vercel build alias
+- Fixed: next.config.mjs now sets the "@/" webpack alias itself, because the Vercel build could not resolve "@/lib/..." imports. safety/ is untouched.
