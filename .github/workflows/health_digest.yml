@@ -1,0 +1,27 @@
+name: health_digest
+
+# 09:00 PM IST = 15:30 UTC. Dead-man's switch: no push on your phone = something is down.
+# Off until the repo variable ENABLE_HEALTH_DIGEST is set to "true".
+on:
+  schedule:
+    - cron: "30 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  heartbeat:
+    if: ${{ vars.ENABLE_HEALTH_DIGEST == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m ops.health_digest

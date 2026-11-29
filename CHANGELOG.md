@@ -1,0 +1,46 @@
+# CHANGELOG
+
+Append-only PR history. Never edit or delete existing lines; add new entries at the bottom.
+
+## PR #1 - 2026-11-29 - Foundation, 4-file memory, 18-table schema, Fernet vault
+- Added 4-file memory system (CLAUDE.md, STATE.md, ARCHITECTURE.md, CHANGELOG.md), SPEC_CHECKLIST.md and the SessionStart hook in .claude/settings.json (AM1-AM4).
+- Added CI job `gate`: tools/check_pr_rules.py (STATE/CHANGELOG rule, append-only CHANGELOG, owner approval line for protected files, secret scan) and pytest.
+- Added db/migrations/001_init_schema.sql: 18 idempotent tables, RLS (A5), MA2 unique indexes, SD16 suppression tiers, safe system_config defaults, append-only admin_audit_log.
+- Added core/logger.py (zero-PII structured logger, 3-field [FAIL] diagnostics).
+- Added db/connection.py (pooler + sslmode=require, R2 timeouts, R3 retry 2s/5s/10s, tenant context), db/vault.py (Fernet, G5/X10), db/migrate.py (idempotent runner).
+- Added tests for vault, logger, schema SQL, connection, PR rules, repo hygiene and a live Postgres migration test (runs when TEST_DATABASE_URL is set).
+- Not in this PR: sending, sync, IMAP, dashboard, safety_guard.py.
+
+## PR #2 - 2026-11-29 - Sync Bridge, Reverse-DNC, Immutable Safety Guard, Multi-Country and DPDP
+- Added safety/ core: safety_guard (ceilings, SD3 clamp, read-only module, SHA-256 integrity), country_rules (US/IN/UK allowlist, blocked TLD/phone/area codes, ISO-2 normalizer, UK PECR, India DPDP strict), send_window (US timezones, overlap window, DST, holidays), suppression (global vs tenant, EMAIL vs DOMAIN, SEG detector), company_lock, kill_switch (off-only auto-halt), preflight.
+- Added db/erase_lead.py (N1 erasure keeping only the SHA-256) and db/migrations/002_sync_safety.sql.
+- Added sync/: header-name mapping, dead letter, 500-row self-healing cursor, dual-key dedup (MA2), protected statuses (S3), 30-day MX cache, Claim-All-Then-Close bridge, CSV fallback, re-verify (X19), reverse-DNC flush with 15K-row tab rotation, .github/workflows/reverse_dnc.yml (off until ENABLE_REVERSE_DNC).
+- CLAUDE.md rule 3 now says code may only turn GLOBAL_SEND_ENABLED off, never on.
+- B4 defined and ticked: secret scanning + push protection, .env/key blocking, offline backup of keys (owner actions listed in STATE.md).
+- Deviation S6: transaction-level advisory lock because session locks do not survive the Neon pooler.
+- Tests: 441 pass with a real Postgres, 353 pass and 88 skip without one.
+- This PR changes safety/ (protected): the owner adds the standalone approval line before merge.
+
+## PR #3 - 2026-11-29 - Copy engine, clean MIME, walking-skeleton sender, warm-up, adapters, smoke test
+- Added adapters/google_drive.py and adapters/reverify_client.py (15 s timeouts); sync_bridge and reverse_dnc now build their Sheet client through the adapter.
+- Added copy_engine/ (renamed from copy/ to avoid shadowing Python's stdlib): sanitizer, spintax, templates, followups, offers, footers, schedule, render_guard (L6), composer (3 strict stages), mime_builder.
+- Added senders/ (auth_adapter, sender_state) and engine/ (sender loop, selector, gates, prepare, outbox, dispatch, session, warmup, incubation, seed_test).
+- Added ops/ntfy_client.py, ops/health_digest.py, .github/workflows/health_digest.yml (off until ENABLE_HEALTH_DIGEST) and smoke_test/run_smoke.py.
+- Added db/migrations/003_warmup.sql, config/case_studies.json.example, .env.example names, google-auth and requests pins.
+- New lead statuses APPROVED and CONTACTED; kill-switch is read immediately before every SMTP send.
+- Tests: 643 pass with a real Postgres, 513 pass and 130 skip without one. safety/ is untouched.
+
+## PR #4 - 2026-11-29 - IMAP reply watcher, approval loop, recovery, Copy_Brain, rollups, Sending Mirror, backups
+- Added inbox/ (reply_text, mime_decode, dsn_parser, filters, ooo, classifier, matcher, bounce_handler, pipeline, approval_loop, drafts, approve_send, imap_fetch, collect, imap_watcher): 4-step pipeline, two-string split, referral matching, 30 minute SLA, idempotent approve_and_send.
+- Added engine/recovery.py (X15), engine/sticky_hold.py (X11), analytics/ (copy_brain, traffic, health_metrics), ops/ (rollup_and_mirror, sheet_mirror, event_bus), db/backup.py, db/restore_test.py, adapters/drive_files.py, open_spreadsheet in adapters/google_drive.py.
+- Added db/migrations/004_inbox.sql (inbox_seen table with RLS, folder watermarks, SOFT_BOUNCE statuses) and workflows imap_watcher.yml, rollup_mirror.yml, backup.yml (all off until their ENABLE_* repo variable is true).
+- Changed: Draft carries its angle and outbox stores copy_angle_id; a soft-bounced touch can be written again; follow-up threading ignores archived touches; the selector respects a retry time on first touches; health_digest now sets the tenant context.
+- Tests: 831 pass with a real Postgres. safety/ is untouched.
+
+## PR #5 - 2026-11-29 - Sending Dashboard (6 screens) + Copy_Brain picker wire + recovery/warm-up workflow
+- Added apps/dashboard (Next.js App Router, Tailwind, pg): Command Center with the 8-check bar, Replies inbox with timeline drawer and actions, Mailboxes, Copy Brain, Pipeline, Records; GET /api/mcp (zero-PII) and /api/senders (masked).
+- Added Cloudflare Access JWT check, first-login admin lock, SameSite=Strict cookie + same-origin guard, tenant transaction with RLS, one audit row per action, Fernet encrypt-only sender add after live SMTP/IMAP + DNS checks, lower-only limit clamp.
+- Added db/migrations/005_dashboard.sql (dashboard_commands table, inbox and CRM columns, cursor indexes), ops/dashboard_commands.py + command_handlers.py, workflow dashboard_commands.yml (off until ENABLE_DASHBOARD_COMMANDS).
+- Added ops/recovery_warmup.py + workflow recovery_warmup.yml (off until ENABLE_WARMUP_RECOVERY); ops/health_probes.py feeds guard/compliance/Drive flags into the rollup.
+- Changed: touch 1 now picks its offer with the Copy_Brain 70/20/10 picker among angles that fit the lead's signal; choose_angle only returns angles inside the allowed set. package.json and tsconfig.json are generated by apps/dashboard/scripts/bootstrap.mjs because the gate refuses tracked *.json.
+- Tests: 857 Python tests pass with a real Postgres (626 pass, 231 skip without one); dashboard 40 tests, tsc and build clean, 375px overflow 0 on all 6 screens. safety/ is untouched.

@@ -1,0 +1,65 @@
+# STATE.md - live status (update in every code/workflow/config PR)
+
+Last updated: 2026-11-29 | Branch: pr-5-sending-dashboard
+
+## Status
+- PR #1 Foundation, PR #2 Sync + Safety (waits for the owner approval line), PR #3 Copy + Sender +
+  Warm-up: BUILT.
+- PR #4 IMAP reply watcher + approval loop + recovery + Copy_Brain + rollups + Sending Mirror +
+  backups: BUILT. 831 tests pass with a real Postgres (608 pass, 223 skip without one).
+  PR #4 does not touch safety/, so it needs no new approval line.
+- PR #5 Sending Dashboard (apps/dashboard, 6 screens) + 2 backend wires: BUILT. Python: 857 tests pass with a real
+  Postgres (626 pass, 231 skip without one). Dashboard: 40 tests, `tsc --noEmit` and `npm run build` clean. Nothing sends until the owner turns
+  GLOBAL_SEND_ENABLED on and sets DRY_RUN=false.
+
+## What works now
+- apps/dashboard (send.itcodlab.com, Cloudflare Access): Command Center + 8 checks, Replies, Mailboxes,
+  Copy Brain, Pipeline, Records. Server-only DB access with RLS, audit row per action, no polling.
+  `node scripts/bootstrap.mjs` writes package.json/tsconfig.json (the gate refuses tracked *.json). See its README.
+- `python -m ops.dashboard_commands` (dashboard_commands.yml, off until ENABLE_DASHBOARD_COMMANDS=true):
+  runs queued Approve & Send, DNC sheet sync, Sync Now, Forget lead. `python -m ops.recovery_warmup`
+  (recovery_warmup.yml, off until ENABLE_WARMUP_RECOVERY=true): stuck-send recovery + warm-up rounds.
+- Copy: touch 1 picks the offer with Copy_Brain 70/20/10 among angles that fit the lead's signal (IP4).
+- `python -m inbox.imap_watcher`: one cycle for every mailbox (workflow imap_watcher.yml, every 10 min,
+  off until ENABLE_IMAP_WATCHER=true). Replies become approval_queue items (30 min SLA, Gmail Draft with
+  2 slots, priority-5 push). Opt-outs and hard bounces suppress at once. Nothing is auto-sent.
+- inbox.approve_send.approve_and_send(connect, tenant, action_uuid, expected_msg_id): the dashboard / owner
+  action. Safe to click twice; refuses when sending is off, the address is suppressed or you already replied.
+- engine.recovery.reconcile and engine.sticky_hold.run: callers schedule them (no workflow yet, see gaps).
+- `python -m ops.rollup_and_mirror` (hourly workflow, off until ENABLE_ROLLUP_MIRROR=true): refreshes
+  dashboard_daily_rollups + Copy_Brain, writes the 4 zero-PII tabs to SENDING_MIRROR_SHEET_ID in one call.
+- `python -m db.backup` (Sundays) and `python -m db.restore_test` (1st of the month), off until ENABLE_BACKUP=true.
+- Earlier: smoke test `python -m smoke_test.run_smoke`, sender, warm-up, health digest (ENABLE_HEALTH_DIGEST).
+
+## Safe defaults (system_config seed)
+GLOBAL_SEND_ENABLED=false, DRY_RUN=true, APPROVAL_MODE=true, REPLY_MODE=APPROVAL,
+INDIA_DPDP_STRICT_MODE=false. Code may only switch GLOBAL_SEND_ENABLED off.
+
+## GitHub Secrets (+ = new in PR #4)
+DATABASE_URL, FERNET_MASTER_KEY, EXPECTED_SAFETY_GUARD_SHA256, GOOGLE_SERVICE_ACCOUNT_JSON, LEAD_SHEET_ID,
+REVERIFY_API_KEY, REVERIFY_API_URL, NTFY_TOPIC, WARMUP_HMAC_KEY, SCREENSHOTS_FOLDER_ID, BACKUPS_FOLDER_ID,
++ SENDING_MIRROR_SHEET_ID (the "Lead Sending Mirror" Google Sheet; share it with the service account).
+Optional: BUSINESS_ADDRESS="Line one|Line two", CASE_STUDIES_PATH, TENANT_ID (default agency_self).
+Repo variables: ENABLE_REVERSE_DNC, ENABLE_HEALTH_DIGEST, + ENABLE_IMAP_WATCHER, + ENABLE_ROLLUP_MIRROR, + ENABLE_BACKUP, + ENABLE_WARMUP_RECOVERY, + ENABLE_DASHBOARD_COMMANDS.
+Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD, DASHBOARD_ADMIN_EMAIL, ...).
+
+## Owner to-do (outside code)
+1. Push branches; add the PR #2 approval line yourself (rule 6); merge when `gate` is green.
+2. Create the Lead Sending Mirror sheet, put its id in SENDING_MIRROR_SHEET_ID, share with the service account.
+3. Turn on the ENABLE_* variables one by one, watcher first. Check Gmail has IMAP enabled for each mailbox.
+4. Keep the Bitwarden copy of FERNET_MASTER_KEY: backups are encrypted with it.
+5. Earlier to-dos still open: NTFY_TOPIC app, config/case_studies.json, BUSINESS_ADDRESS, REVERIFY_API_URL.
+
+## Known gaps / notes
+- Backups are Fernet-encrypted (needs FERNET_MASTER_KEY to read) and never contain sender credentials.
+- restore_test checks decrypt + counts + checksum; it does not load the data into a database.
+- UNCERTAIN replies also stop follow-ups (safer than the spec). Until a first angle has 30 sends the offer
+  stays signal-driven. sticky_hold / incubation / sender runs still have no scheduled workflow.
+- Dashboard: kill-switch is OFF-only (rule 3). Subsequences (SD12) are recorded on the lead; no engine sends
+  them yet. COPY_ERROR rows show a generic reason (the exact reason is not stored). The CI gate does not run
+  the dashboard build/tests (ci_gate.yml is protected): run them locally. The logo is a hand-made SVG:
+  swap the official file into src/components/BrandLogo.tsx.
+- A mailbox that does not auto-save Sent can not be recovered automatically (rows stay locked, shown in
+  System_Problems_Log). Drafts left in Gmail Drafts after approval are not deleted.
+- Live IMAP, Drive upload and Sheets export are untested against real services (fakes only).
+- Earlier: package is copy_engine/ (not copy/); case_studies.json is git-ignored; SHEET_CLAUDE needs pre-written copy.

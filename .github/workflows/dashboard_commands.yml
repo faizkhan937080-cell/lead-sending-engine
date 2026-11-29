@@ -1,0 +1,34 @@
+name: dashboard_commands
+
+# Runs the actions queued by the dashboard (Approve & Send, DNC sync, Sync Now, Forget lead).
+# The dashboard also starts it at once with workflow_dispatch. Off until ENABLE_DASHBOARD_COMMANDS is "true".
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard_commands
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: ${{ vars.ENABLE_DASHBOARD_COMMANDS == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      FERNET_MASTER_KEY: ${{ secrets.FERNET_MASTER_KEY }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      LEAD_SHEET_ID: ${{ secrets.LEAD_SHEET_ID }}
+      WARMUP_HMAC_KEY: ${{ secrets.WARMUP_HMAC_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m ops.dashboard_commands

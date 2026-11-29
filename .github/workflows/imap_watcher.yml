@@ -1,0 +1,32 @@
+name: imap_watcher
+
+# Reads replies and bounces every 10 minutes. Off until the repo variable ENABLE_IMAP_WATCHER is "true".
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: imap_watcher
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    if: ${{ vars.ENABLE_IMAP_WATCHER == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      FERNET_MASTER_KEY: ${{ secrets.FERNET_MASTER_KEY }}
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      WARMUP_HMAC_KEY: ${{ secrets.WARMUP_HMAC_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m inbox.imap_watcher

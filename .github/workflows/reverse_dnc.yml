@@ -1,0 +1,28 @@
+name: reverse_dnc
+
+# 05:30 AM IST = 00:00 UTC. Off until the repo variable ENABLE_REVERSE_DNC is set to "true".
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flush:
+    if: ${{ vars.ENABLE_REVERSE_DNC == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      LEAD_SHEET_ID: ${{ secrets.LEAD_SHEET_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Flush new suppressions to the Do_Not_Contact tab
+        run: python -m sync.reverse_dnc
