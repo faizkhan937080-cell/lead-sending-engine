@@ -63,3 +63,4 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
   System_Problems_Log). Drafts left in Gmail Drafts after approval are not deleted.
 - Live IMAP, Drive upload and Sheets export are untested against real services (fakes only).
 - Earlier: package is copy_engine/ (not copy/); case_studies.json is git-ignored; SHEET_CLAUDE needs pre-written copy.
+- PR #6: `migrate` workflow (manual run) applies db/migrations to Neon and prints the table count.
