@@ -1,0 +1,20 @@
+# Secrets and local config (never commit)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Data (PII risk) - never commit
+*.json
+!.claude/settings.json
+*.csv
+data/
+
+# Python / tooling
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/

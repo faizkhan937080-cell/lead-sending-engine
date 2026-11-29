@@ -1,0 +1,33 @@
+name: recovery_warmup
+
+# Settles stuck sends and runs the private warm-up every 30 minutes.
+# Off until the repo variable ENABLE_WARMUP_RECOVERY is "true".
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: recovery_warmup
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: ${{ vars.ENABLE_WARMUP_RECOVERY == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      FERNET_MASTER_KEY: ${{ secrets.FERNET_MASTER_KEY }}
+      WARMUP_HMAC_KEY: ${{ secrets.WARMUP_HMAC_KEY }}
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m ops.recovery_warmup

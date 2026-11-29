@@ -1,0 +1,6 @@
+{
+  "_comment": "Copy to config/case_studies.json (git-ignored) or point CASE_STUDIES_PATH at it. Only entries with verified=true and a real peer/result are used. Leave empty and Email 1 uses the honest free 1-screenshot audit line.",
+  "saas": [
+    {"peer": "a SaaS team in Austin", "result": "cut cost per lead by 28 percent in six weeks", "verified": true}
+  ]
+}

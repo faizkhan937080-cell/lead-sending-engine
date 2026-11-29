@@ -1,0 +1,24 @@
+"""Health probes (MA8, M1, X6). One job: three yes/no facts for the dashboard diagnostics bar.
+
+guard_ok       safety_guard.py hash equals the approved EXPECTED_SAFETY_GUARD_SHA256 (MA8)
+compliance_ok  a business address is configured for the email footer (M1, M4, B1)
+drive_ok       the service account may edit the Extraction Sheet, Screenshots/ and Backups/ (X6);
+               None = could not be checked. Runs outside any DB session (it makes HTTP calls).
+"""
+import os
+
+from safety.preflight import OK, check_drive
+from safety.safety_guard import verify_guard_integrity
+
+
+def probe(env=None, drive=None):
+    env = os.environ if env is None else env
+    out = {"guard_ok": bool(verify_guard_integrity(env.get("EXPECTED_SAFETY_GUARD_SHA256", ""))),
+           "compliance_ok": bool((env.get("BUSINESS_ADDRESS") or "").strip()), "drive_ok": None}
+    try:
+        from adapters.google_drive import DriveAdapter, resource_ids
+        checks = check_drive(drive or DriveAdapter.from_env(env), resource_ids(env))
+        out["drive_ok"] = all(c.status == OK for c in checks)
+    except Exception:
+        out["drive_ok"] = None
+    return out

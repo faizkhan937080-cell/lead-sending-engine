@@ -1,0 +1,73 @@
+"""Rollup + mirror (SD17, SD18, SD20, OS4). One job: refresh dashboard_daily_rollups, then export the mirror.
+
+refresh_rollup  Copy_Brain rebuild + traffic + mailboxes + replies + problems -> ONE atomic upsert (SD17)
+run             refresh, then (after the DB session is closed) the single-call Sheet export (SD20)
+attach          OS4: refresh the rollup whenever the watcher announces a processed batch
+"""
+import os
+import sys
+from datetime import datetime, timezone
+
+from analytics import copy_brain, health_metrics, traffic
+from core.logger import fail, get_logger
+from db.connection import connect
+from engine.session import session
+from ops import event_bus, health_probes, sheet_mirror
+from psycopg.types.json import Jsonb
+from safety.kill_switch import read_flag
+
+log = get_logger("ops.rollup_and_mirror")
+EVENT = "inbound_processed"
+_UPSERT = ("INSERT INTO dashboard_daily_rollups (rollup_date_utc, tenant_id, metrics_json) VALUES (%s, %s, %s) "
+           "ON CONFLICT (rollup_date_utc, tenant_id) DO UPDATE SET metrics_json = EXCLUDED.metrics_json, "
+           "updated_at = now()")
+
+
+def compute(conn, tenant_id, now):
+    copy_brain.refresh(conn, tenant_id)
+    m = traffic.metrics(conn, now, read_flag(conn, "APPROVAL_MODE", True))
+    boxes, rep = health_metrics.mailboxes(conn, now), health_metrics.replies(conn, now)
+    m.update(mailboxes=boxes, replies=rep, copy_brain=copy_brain.by_angle(conn, tenant_id),
+             problems=health_metrics.problems(conn, boxes, rep),
+             sending_enabled=read_flag(conn, "GLOBAL_SEND_ENABLED", False))
+    return m
+
+
+def refresh_rollup(connect_fn, tenant_id, now, probes=None):
+    with session(connect_fn, tenant_id) as conn:
+        metrics = compute(conn, tenant_id, now)
+        metrics.update(probes or {})
+        conn.execute(_UPSERT, (now.date(), tenant_id, Jsonb(metrics)))
+    return metrics
+
+
+def run(connect_fn, spreadsheet, tenant_id="agency_self", now_fn=None, probes=None):
+    now = (now_fn or (lambda: datetime.now(timezone.utc)))()
+    metrics = refresh_rollup(connect_fn, tenant_id, now, probes)
+    calls = sheet_mirror.export(spreadsheet, sheet_mirror.build_tabs(metrics, now)) if spreadsheet else 0
+    return {"rollup": True, "sheet_calls": calls, "problems": len(metrics["problems"])}
+
+
+def attach(connect_fn, tenant_id="agency_self", now_fn=None):
+    """OS4: subscribe; returns the handler (pass it to event_bus.unsubscribe to detach)."""
+    def handler(event, payload):
+        refresh_rollup(connect_fn, tenant_id, (now_fn or (lambda: datetime.now(timezone.utc)))())
+    return event_bus.subscribe(EVENT, handler)
+
+
+def main(env=None, connect_fn=connect, spreadsheet=None):
+    env = os.environ if env is None else env
+    try:
+        if spreadsheet is None and env.get("SENDING_MIRROR_SHEET_ID"):
+            from adapters.google_drive import open_spreadsheet
+            spreadsheet = open_spreadsheet(env, "SENDING_MIRROR_SHEET_ID")
+        out = run(connect_fn, spreadsheet, env.get("TENANT_ID", "agency_self"), probes=health_probes.probe(env))
+    except Exception as exc:
+        fail("ops.rollup_and_mirror", exc)
+        return 1
+    log.info("rollup done", **out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
