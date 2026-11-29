@@ -1,0 +1,26 @@
+name: migrate
+
+# Manual only: apply db/migrations/*.sql to the Neon database, then print the public table count.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      FERNET_MASTER_KEY: ${{ secrets.FERNET_MASTER_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m db.migrate
+      - name: Count tables
+        run: |
+          python -c "from db.connection import connect; c=connect(); r=c.execute(\"select count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE'\").fetchone(); print('public tables:', r[0])"
