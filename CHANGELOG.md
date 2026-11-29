@@ -56,3 +56,6 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 
 ## PR #9 - 2026-11-30 - Dashboard password login
 - Added: optional owner password login (apps/dashboard/src/lib/auth/password-login.ts, /api/login). It only works when DASHBOARD_PASSWORD_HASH and DASHBOARD_SESSION_SECRET are set; Cloudflare Access still works and wins when its header is present. safety/ is untouched.
+
+## PR #10 - 2026-11-30 - Login box style
+- Fixed: the password box and Sign in button on the access screen are now visible on the light theme. safety/ is untouched.

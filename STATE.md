@@ -67,3 +67,4 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
 - PR #7: next.config.mjs has an explicit "@/" webpack alias (Vercel build fix).
 - PR #8: build-time packages are regular dependencies in apps/dashboard/manifest.mjs (Vercel skipped devDependencies).
 - PR #9: dashboard also accepts an owner password (scrypt hash + signed 12h cookie) when DASHBOARD_PASSWORD_HASH and DASHBOARD_SESSION_SECRET are set. Cloudflare Access remains the stronger option.
+- PR #10: login form styling only.
