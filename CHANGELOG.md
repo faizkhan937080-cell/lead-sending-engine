@@ -50,3 +50,6 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 
 ## PR #7 - 2026-11-30 - Vercel build alias
 - Fixed: next.config.mjs now sets the "@/" webpack alias itself, because the Vercel build could not resolve "@/lib/..." imports. safety/ is untouched.
+
+## PR #8 - 2026-11-30 - Dashboard build packages
+- Fixed: tailwindcss, postcss, autoprefixer, typescript and @types/* moved to dependencies in manifest.mjs so the Vercel build finds them. safety/ is untouched.
