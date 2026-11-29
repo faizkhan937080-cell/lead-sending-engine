@@ -68,3 +68,30 @@ describe("CSRF", () => {
     expect(() => assertSameOrigin(h({ origin: "not a url", host: "x" }))).toThrow(AuthError);
   });
 });
+
+import { scryptSync } from "node:crypto";
+import { checkPassword, issueSession, sessionEmail, SESSION_COOKIE } from "../src/lib/auth/password-login";
+
+describe("DS2b password login", () => {
+  const salt = "aa".repeat(16);
+  const stored = `scrypt$${salt}$${scryptSync("correct horse", Buffer.from(salt, "hex"), 32).toString("hex")}`;
+  afterEach(() => { delete process.env.DASHBOARD_SESSION_SECRET; delete process.env.DASHBOARD_PASSWORD_HASH; });
+  it("accepts only the right password", () => {
+    expect(checkPassword("correct horse", stored)).toBe(true);
+    expect(checkPassword("wrong", stored)).toBe(false);
+    expect(checkPassword("", stored)).toBe(false);
+    expect(checkPassword("x", "")).toBe(false);
+  });
+  it("round-trips a session, and rejects forged or disabled ones", async () => {
+    process.env.DASHBOARD_PASSWORD_HASH = stored;
+    process.env.DASHBOARD_SESSION_SECRET = "s".repeat(40);
+    const token = await issueSession("Owner@Example.com");
+    expect(await sessionEmail(`a=b; ${SESSION_COOKIE}=${token}`)).toBe("owner@example.com");
+    expect(await sessionEmail(`${SESSION_COOKIE}=${token}x`)).toBeNull();
+    expect(await sessionEmail(null)).toBeNull();
+    process.env.DASHBOARD_SESSION_SECRET = "t".repeat(40);
+    expect(await sessionEmail(`${SESSION_COOKIE}=${token}`)).toBeNull();
+    delete process.env.DASHBOARD_PASSWORD_HASH;
+    expect(await sessionEmail(`${SESSION_COOKIE}=${token}`)).toBeNull();
+  });
+});

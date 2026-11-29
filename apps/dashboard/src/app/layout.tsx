@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { TopNav } from "@/components/TopNav";
 import { currentActor } from "@/lib/auth/current";
+import { passwordLoginEnabled } from "@/lib/auth/password-login";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "IT Code Lab | Sending", robots: { index: false, follow: false } };
@@ -19,7 +20,14 @@ async function Shell({ children }: { children: React.ReactNode }) {
       </>
     );
   } catch {
-    return <main className="mx-auto max-w-md px-3 py-16 text-center"><div className="glass p-6"><h1 className="text-lg font-semibold">Access denied</h1><p className="mt-1 text-sm text-mute">Sign in through Cloudflare Access with an authorised account.</p></div></main>;
+    return <main className="mx-auto max-w-md px-3 py-16 text-center"><div className="glass p-6"><h1 className="text-lg font-semibold">Access denied</h1><p className="mt-1 text-sm text-mute">{passwordLoginEnabled() ? "Enter the owner password." : "Sign in through Cloudflare Access with an authorised account."}</p>
+      {passwordLoginEnabled() && (
+        <form method="post" action="/api/login" className="mt-4 flex flex-col gap-2">
+          <input type="password" name="password" required autoComplete="current-password" aria-label="Password" className="rounded-lg border border-white/20 bg-transparent px-3 py-2 text-sm" />
+          <button type="submit" className="rounded-lg bg-white/10 px-3 py-2 text-sm font-medium">Sign in</button>
+        </form>
+      )}
+      </div></main>;
   }
 }
 
