@@ -53,3 +53,6 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 
 ## PR #8 - 2026-11-30 - Dashboard build packages
 - Fixed: tailwindcss, postcss, autoprefixer, typescript and @types/* moved to dependencies in manifest.mjs so the Vercel build finds them. safety/ is untouched.
+
+## PR #9 - 2026-11-30 - Dashboard password login
+- Added: optional owner password login (apps/dashboard/src/lib/auth/password-login.ts, /api/login). It only works when DASHBOARD_PASSWORD_HASH and DASHBOARD_SESSION_SECRET are set; Cloudflare Access still works and wins when its header is present. safety/ is untouched.
