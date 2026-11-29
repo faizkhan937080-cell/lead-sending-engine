@@ -23,8 +23,8 @@ async function Shell({ children }: { children: React.ReactNode }) {
     return <main className="mx-auto max-w-md px-3 py-16 text-center"><div className="glass p-6"><h1 className="text-lg font-semibold">Access denied</h1><p className="mt-1 text-sm text-mute">{passwordLoginEnabled() ? "Enter the owner password." : "Sign in through Cloudflare Access with an authorised account."}</p>
       {passwordLoginEnabled() && (
         <form method="post" action="/api/login" className="mt-4 flex flex-col gap-2">
-          <input type="password" name="password" required autoComplete="current-password" aria-label="Password" className="rounded-lg border border-white/20 bg-transparent px-3 py-2 text-sm" />
-          <button type="submit" className="rounded-lg bg-white/10 px-3 py-2 text-sm font-medium">Sign in</button>
+          <input type="password" name="password" required autoComplete="current-password" aria-label="Password" className="rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm" />
+          <button type="submit" className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white">Sign in</button>
         </form>
       )}
       </div></main>;
