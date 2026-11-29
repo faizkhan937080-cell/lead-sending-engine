@@ -20,8 +20,7 @@ export const pkg = {
     jose: "6.2.18",
     nodemailer: "6.10.1",
     imapflow: "2.12.2",
-  },
-  devDependencies: {
+    // Build-time packages live here so hosts that skip devDependencies (Vercel) still build.
     typescript: "5.9.3",
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",
@@ -31,6 +30,8 @@ export const pkg = {
     tailwindcss: "3.4.19",
     postcss: "8.5.34",
     autoprefixer: "10.7.1",
+  },
+  devDependencies: {
     vitest: "3.2.7",
   },
 };

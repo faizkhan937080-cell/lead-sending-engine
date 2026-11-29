@@ -65,3 +65,4 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
 - Earlier: package is copy_engine/ (not copy/); case_studies.json is git-ignored; SHEET_CLAUDE needs pre-written copy.
 - PR #6: `migrate` workflow (manual run) applies db/migrations to Neon and prints the table count.
 - PR #7: next.config.mjs has an explicit "@/" webpack alias (Vercel build fix).
+- PR #8: build-time packages are regular dependencies in apps/dashboard/manifest.mjs (Vercel skipped devDependencies).
