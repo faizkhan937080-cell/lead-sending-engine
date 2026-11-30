@@ -72,3 +72,6 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
 - Migration 006 (run the `migrate` workflow): outreach_messages.copy_error_reason (exact L6 codes, no email text) and leads.subsequence_step. Screen 4 shows the real reason.
 - SD12: engine sends PRICING_CHASE (+3/+7d) and NURTURE (30/60/90d) as touches 211+ through the normal sender path, so warm-up limits, window, suppression, kill-switch and the render guard all apply. REFERRAL_HANDOFF stays manual. Restarting a finished kind is skipped (touch already exists).
 - tests/test_repo_hygiene.py now allows a well-formed owner `APPROVED-BY-FAIZ:` line and fails only malformed ones. safety/ untouched.
+
+## PR #12 - 2026-12-01 - Health probe env
+- rollup_mirror workflow now receives the probe settings. Owner sets repo secrets EXPECTED_SAFETY_GUARD_SHA256, LEAD_SHEET_ID, SCREENSHOTS_FOLDER_ID, BACKUPS_FOLDER_ID and variable BUSINESS_ADDRESS.

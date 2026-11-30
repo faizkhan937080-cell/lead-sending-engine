@@ -63,3 +63,6 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 ## PR #11 - 2026-12-01 - Final polish
 - Added: migration 006 (copy_error_reason, subsequence_step), copy_engine/subseq.py, subsequence selection and sending, exact COPY_ERROR reason on Screen 4, tests/test_subsequence.py.
 - Changed: hygiene test accepts a well-formed owner approval line; logo colours set to #38B6FF / #FF3131 (official SVG file still to be supplied).
+
+## PR #12 - 2026-12-01 - Health probe env
+- Changed: rollup_mirror.yml passes EXPECTED_SAFETY_GUARD_SHA256, BUSINESS_ADDRESS, LEAD_SHEET_ID, SCREENSHOTS_FOLDER_ID, BACKUPS_FOLDER_ID so the dashboard checks L2/M1/X6 can turn green. safety/ untouched.
