@@ -19,6 +19,12 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
       SENDING_MIRROR_SHEET_ID: ${{ secrets.SENDING_MIRROR_SHEET_ID }}
+      # Health probes (MA8, M1, X6): the dashboard diagnostics bar reads these.
+      EXPECTED_SAFETY_GUARD_SHA256: ${{ secrets.EXPECTED_SAFETY_GUARD_SHA256 }}
+      BUSINESS_ADDRESS: ${{ vars.BUSINESS_ADDRESS }}
+      LEAD_SHEET_ID: ${{ secrets.LEAD_SHEET_ID }}
+      SCREENSHOTS_FOLDER_ID: ${{ secrets.SCREENSHOTS_FOLDER_ID }}
+      BACKUPS_FOLDER_ID: ${{ secrets.BACKUPS_FOLDER_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
