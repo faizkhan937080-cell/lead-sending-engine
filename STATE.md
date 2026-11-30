@@ -55,9 +55,8 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
 - restore_test checks decrypt + counts + checksum; it does not load the data into a database.
 - UNCERTAIN replies also stop follow-ups (safer than the spec). Until a first angle has 30 sends the offer
   stays signal-driven. sticky_hold / incubation / sender runs still have no scheduled workflow.
-- Dashboard: kill-switch is OFF-only (rule 3). Subsequences (SD12) are recorded on the lead; no engine sends
-  them yet. COPY_ERROR rows show a generic reason (the exact reason is not stored). The CI gate does not run
-  the dashboard build/tests (ci_gate.yml is protected): run them locally. The logo is a hand-made SVG:
+- Dashboard: kill-switch is OFF-only (rule 3). Subsequences (SD12) are sent by the engine (PR #11). The CI gate does not run
+  the dashboard build/tests (ci_gate.yml is protected): run them locally. The logo is still a hand-drawn SVG (official colours):
   swap the official file into src/components/BrandLogo.tsx.
 - A mailbox that does not auto-save Sent can not be recovered automatically (rows stay locked, shown in
   System_Problems_Log). Drafts left in Gmail Drafts after approval are not deleted.
@@ -68,3 +67,8 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
 - PR #8: build-time packages are regular dependencies in apps/dashboard/manifest.mjs (Vercel skipped devDependencies).
 - PR #9: dashboard also accepts an owner password (scrypt hash + signed 12h cookie) when DASHBOARD_PASSWORD_HASH and DASHBOARD_SESSION_SECRET are set. Cloudflare Access remains the stronger option.
 - PR #10: login form styling only.
+
+## PR #11 - 2026-12-01 - Final polish
+- Migration 006 (run the `migrate` workflow): outreach_messages.copy_error_reason (exact L6 codes, no email text) and leads.subsequence_step. Screen 4 shows the real reason.
+- SD12: engine sends PRICING_CHASE (+3/+7d) and NURTURE (30/60/90d) as touches 211+ through the normal sender path, so warm-up limits, window, suppression, kill-switch and the render guard all apply. REFERRAL_HANDOFF stays manual. Restarting a finished kind is skipped (touch already exists).
+- tests/test_repo_hygiene.py now allows a well-formed owner `APPROVED-BY-FAIZ:` line and fails only malformed ones. safety/ untouched.

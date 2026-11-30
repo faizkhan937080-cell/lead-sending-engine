@@ -59,3 +59,7 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 
 ## PR #10 - 2026-11-30 - Login box style
 - Fixed: the password box and Sign in button on the access screen are now visible on the light theme. safety/ is untouched.
+
+## PR #11 - 2026-12-01 - Final polish
+- Added: migration 006 (copy_error_reason, subsequence_step), copy_engine/subseq.py, subsequence selection and sending, exact COPY_ERROR reason on Screen 4, tests/test_subsequence.py.
+- Changed: hygiene test accepts a well-formed owner approval line; logo colours set to #38B6FF / #FF3131 (official SVG file still to be supplied).

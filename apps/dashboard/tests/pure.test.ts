@@ -60,3 +60,17 @@ describe("OS4 agent endpoint", () => {
 });
 
 describe("labels", () => { it("shows warm-up day", () => { expect(statusLabel("WARMUP", 4)).toBe("WARMUP Day 4/21"); expect(statusLabel("ACTIVE", 0)).toBe("ACTIVE"); }); });
+
+import { reasonText } from "../src/lib/queries/copy";
+
+describe("L6 COPY_ERROR reason (Screen 4)", () => {
+  it("shows the exact stored reason in plain words", () => {
+    expect(reasonText("spam_word")).toContain("spam word");
+    expect(reasonText("word_count,link_in_email_1")).toContain("40-85");
+    expect(reasonText("word_count,link_in_email_1")).toContain("Email 1");
+  });
+  it("falls back for old rows and never echoes long unknown text", () => {
+    expect(reasonText(null)).toContain("not recorded");
+    expect(reasonText("x".repeat(90))).toHaveLength(`Render guard rule: ${"x".repeat(40)}`.length);
+  });
+});

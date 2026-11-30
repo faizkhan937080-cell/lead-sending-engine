@@ -11,6 +11,7 @@ from collections import Counter
 from datetime import datetime, timezone
 
 from analytics import copy_brain
+from copy_engine import subseq
 from core.logger import get_logger
 from engine import dispatch, outbox, selector
 from engine.prepare import prepare
@@ -49,7 +50,7 @@ def run_sender(connect_fn, sender_id, tenant_id="agency_self", *, smtp_factory=s
         if used >= limit:
             counts["stopped"] = "daily_limit"
             break
-        touch = lead["sequence_step"] + 1
+        touch = subseq.touch_of(lead)
         with session(connect_fn, tenant_id) as conn:
             reason, ready = prepare(conn, tenant_id, sender, lead, now_fn(), dry=dry, hook=hook,
                                     studies=studies, env=env, enforce_window=enforce_window, chooser=chooser)
@@ -70,6 +71,8 @@ def run_sender(connect_fn, sender_id, tenant_id="agency_self", *, smtp_factory=s
                                         now_fn().date(), parents[-1] if parents else None)
             if row_id is None:
                 counts["already_exists"] += 1
+                if subseq.active(lead):                # SD12: that step is already out or locked: move on
+                    outbox.advance_subsequence(conn, lead["id"], subseq.next_due(lead, now_fn()))
                 continue
             sender_state.bump_count(conn, sender_id)
         outcome, _ = dispatch.smtp_send(sender, password, msg, smtp_factory)

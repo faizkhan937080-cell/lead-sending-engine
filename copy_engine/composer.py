@@ -8,7 +8,7 @@ subject; touches 2-4 reuse it as 'Re: <exact subject>' (E5).
 import random
 from dataclasses import dataclass, field
 
-from copy_engine import followups, footers, offers, render_guard, sanitizer, spintax, templates
+from copy_engine import followups, footers, offers, render_guard, sanitizer, spintax, subseq, templates
 
 AUTO, SHEET = "AUTO_ENGINE", "SHEET_CLAUDE"
 
@@ -43,7 +43,7 @@ def _middle(touch, clean, mode, prewritten, rng, studies, chooser):
     elif touch == 1:
         raw = templates.FIRST_TOUCH.replace("%why%", tone["why"]).replace("%ask%", tone["ask"])
     else:
-        raw = followups.FOLLOWUPS[touch].replace("%cta%", tone["cta"])
+        raw = (subseq.TEXTS.get(touch) or followups.FOLLOWUPS[touch]).replace("%cta%", tone["cta"])
     proof = offers.proof_line(clean["industry"], studies, rng)
     raw = raw.replace("%proof%", proof)
     values = {"observation": sentence[0].upper() + sentence[1:], "offer": offer, "area": area,
@@ -54,7 +54,7 @@ def _middle(touch, clean, mode, prewritten, rng, studies, chooser):
 def compose(lead, touch, sender_name, *, first_subject=None, mode=AUTO, prewritten=None,
             studies=None, env=None, seed=None, chooser=None):
     """Build one email. Never raises on bad lead data: problems come back in Draft.errors."""
-    if touch not in followups.FOLLOWUPS and touch != 1:
+    if touch not in followups.FOLLOWUPS and touch not in subseq.TEXTS and touch != 1:
         return Draft(touch, errors=("UNKNOWN_TOUCH",))
     rng = random.Random(seed if seed is not None else f"{lead.get('email_lower')}|{touch}")
     clean = sanitizer.sanitize_lead(lead)                                   # stage 1
