@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { Card, Chip, Empty, Page } from "@/components/ui";
 import { currentActor } from "@/lib/auth/current";
-import { loadCopy, verifiedStudies } from "@/lib/queries/copy";
+import { loadCopy, reasonText, verifiedStudies } from "@/lib/queries/copy";
 
 const MIN = 30;
 function studies() {
@@ -39,7 +39,7 @@ export default async function CopyBrain() {
           {!errors.length ? <Empty>No copy errors.</Empty> : (
             <ul className="space-y-2">{errors.map((e) => (
               <li key={e.id} className="rounded-lg bg-white/60 p-3 text-sm"><div className="font-medium">{e.company_name ?? `Lead ${e.lead_id}`}, touch {e.touch_number}</div>
-                <div className="text-xs text-mute">Blocked by the render guard (L6): a placeholder, banned word or length rule failed. Fix the lead fields and it retries.</div></li>
+                <div className="text-xs text-mute">{reasonText(e.copy_error_reason)} Fix the lead fields and it retries.</div></li>
             ))}</ul>
           )}
         </Card>

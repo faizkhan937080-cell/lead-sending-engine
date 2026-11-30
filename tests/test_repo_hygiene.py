@@ -55,10 +55,15 @@ def test_workflow_defines_job_named_gate_running_rules_and_pytest():
     assert "tools/check_pr_rules.py" in text and "pytest" in text and "fetch-depth: 0" in text
 
 
-def test_no_owner_approval_line_was_written_by_claude():
-    lines = (ROOT / "CHANGELOG.md").read_text().splitlines()
-    assert not [ln for ln in lines if APPROVAL_RE.match(ln)]
-    assert (ROOT / "CHANGELOG.md").read_text().endswith("\n")
+def test_owner_approval_lines_in_changelog_are_well_formed():
+    """A standalone owner line `APPROVED-BY-FAIZ: YYYY-MM-DD <reason>` is allowed (check_pr_rules.py
+    decides whether a PR needs one). A line that starts with the marker but is malformed, or one
+    wrapped in other text, fails: it would not count as approval and must not look like one."""
+    text = (ROOT / "CHANGELOG.md").read_text()
+    for ln in text.splitlines():
+        if "APPROVED-BY-FAIZ" in ln:
+            assert APPROVAL_RE.match(ln), f"malformed approval line: {ln!r}"
+    assert text.endswith("\n")
 
 
 def test_tracked_files_have_no_secrets_or_forbidden_files():

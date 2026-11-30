@@ -12,7 +12,7 @@ INSERT INTO outreach_messages (tenant_id, lead_id, sender_id, touch_number, subj
 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'SENDING_LOCKED', %s, now())
 ON CONFLICT (tenant_id, lead_id, touch_number) DO UPDATE SET subject = EXCLUDED.subject,
     body_text = EXCLUDED.body_text, message_id_header = EXCLUDED.message_id_header,
-    in_reply_to = EXCLUDED.in_reply_to, copy_angle_id = EXCLUDED.copy_angle_id, sender_id = EXCLUDED.sender_id, status = 'SENDING_LOCKED',
+    in_reply_to = EXCLUDED.in_reply_to, copy_angle_id = EXCLUDED.copy_angle_id, sender_id = EXCLUDED.sender_id, status = 'SENDING_LOCKED', copy_error_reason = NULL,
     counted_utc_date = EXCLUDED.counted_utc_date, locked_at_utc = now()
 WHERE outreach_messages.status IN ('COPY_ERROR', 'SOFT_BOUNCE_RETRY') RETURNING id"""
 
@@ -24,11 +24,28 @@ def write_ahead(conn, tenant_id, lead_id, sender_id, touch, draft, message_id, t
     return row[0] if row else None
 
 
-def mark_copy_error(conn, tenant_id, lead_id, sender_id, touch):
+def reason_text(errors, touch):
+    """L6 codes -> the stored reason, e.g. 'spam_word,word_count'. Codes only, never email text."""
+    return ",".join(sorted({("link_in_email_1" if c == "LINK_OR_HTML" and touch == 1 else c.lower())
+                            for c in errors}))[:200]
+
+
+def mark_copy_error(conn, tenant_id, lead_id, sender_id, touch, errors=()):
     conn.execute(
-        "INSERT INTO outreach_messages (tenant_id, lead_id, sender_id, touch_number, status) "
-        "VALUES (%s, %s, %s, %s, 'COPY_ERROR') ON CONFLICT DO NOTHING",
-        (tenant_id, lead_id, sender_id, touch))
+        "INSERT INTO outreach_messages (tenant_id, lead_id, sender_id, touch_number, status, copy_error_reason) "
+        "VALUES (%s, %s, %s, %s, 'COPY_ERROR', %s) ON CONFLICT (tenant_id, lead_id, touch_number) DO UPDATE "
+        "SET copy_error_reason = EXCLUDED.copy_error_reason WHERE outreach_messages.status = 'COPY_ERROR'",
+        (tenant_id, lead_id, sender_id, touch, reason_text(errors, touch) or None))
+
+
+def advance_subsequence(conn, lead_id, next_due):
+    """SD12: one subsequence email done. Next step due at next_due, or the subsequence is finished."""
+    if next_due is None:
+        conn.execute("UPDATE leads SET subsequence = NULL, subsequence_due_utc = NULL, "
+                     "subsequence_step = subsequence_step + 1, updated_at = now() WHERE id = %s", (lead_id,))
+    else:
+        conn.execute("UPDATE leads SET subsequence_due_utc = %s, subsequence_step = subsequence_step + 1, "
+                     "updated_at = now() WHERE id = %s", (next_due, lead_id))
 
 
 def release(conn, message_row_id):

@@ -1,5 +1,5 @@
 """SMTP send + result handling (G4, MA3, E5). One job: send one message and record the outcome."""
-from copy_engine import schedule
+from copy_engine import schedule, subseq
 from engine import outbox
 from senders import auth_adapter, sender_state
 
@@ -26,6 +26,10 @@ def record(conn, outcome, sender, lead, row_id, touch, now, rng, counts, env=Non
     """Save the result. Returns a stop reason when this mailbox must stop, else None."""
     if outcome == "sent":
         outbox.mark_sent(conn, row_id, now)
+        if subseq.active(lead):                       # SD12: its own cadence, the main sequence is untouched
+            outbox.advance_subsequence(conn, lead["id"], subseq.next_due(lead, now))
+            counts["sent"] += 1
+            return None
         first = now if touch == 1 else outbox.thread_info(conn, sender["tenant_id"], lead["id"])[2]
         outbox.advance_lead(conn, lead["id"], touch, sender["id"],
                             schedule.next_send_at(first, touch + 1, lead["lead_score"], rng))

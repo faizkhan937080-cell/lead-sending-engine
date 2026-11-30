@@ -1,5 +1,5 @@
 """Prepare one email (gates -> 3-stage copy -> MIME). One job: lead -> ready message or a reason."""
-from copy_engine import composer
+from copy_engine import composer, subseq
 from copy_engine.mime_builder import build_message, new_message_id
 from engine import outbox
 from engine.gates import check_lead
@@ -8,7 +8,7 @@ from safety.company_lock import release_company_lock
 
 def prepare(conn, tenant_id, sender, lead, now, *, dry, hook, studies, env, enforce_window, chooser=None):
     """Returns (reason, None) when skipped, or ('ready', (draft, message, message_id, parents))."""
-    touch = lead["sequence_step"] + 1
+    touch = subseq.touch_of(lead)
     reason = check_lead(conn, tenant_id, sender["email"], lead, now, enforce_window, lock=not dry)
     if reason:
         return reason, None
@@ -20,7 +20,7 @@ def prepare(conn, tenant_id, sender, lead, now, *, dry, hook, studies, env, enfo
         if not dry:
             release_company_lock(conn, tenant_id, lead.get("company_domain"), lead["id"])
             if bad == "copy_error":
-                outbox.mark_copy_error(conn, tenant_id, lead["id"], sender["id"], touch)
+                outbox.mark_copy_error(conn, tenant_id, lead["id"], sender["id"], touch, draft.errors)
         return bad, None
     if dry:
         return "would_send", None

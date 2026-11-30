@@ -49,7 +49,7 @@ export async function startSubsequence(c: Tx, id: number, kind: string, step = 0
   const it = await item(c, id);
   if (!days || !it?.lead_id) return { code: "BAD_SUBSEQUENCE" };
   await c.query(
-    "UPDATE leads SET subsequence = $2, subsequence_due_utc = now() + make_interval(days => $3), updated_at = now() WHERE id = $1",
+    "UPDATE leads SET subsequence = $2, subsequence_step = 0, subsequence_due_utc = now() + make_interval(days => $3), updated_at = now() WHERE id = $1",
     [it.lead_id, kind, days],
   );
   await c.query("UPDATE approval_queue SET status = 'SKIPPED_SUBSEQUENCE', archived_at_utc = now() WHERE id = $1", [id]);
