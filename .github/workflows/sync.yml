@@ -1,0 +1,32 @@
+name: sync
+
+# Every 3 hours at :30 (30 minutes after the extraction engine's top-of-hour run): pulls Hot_Leads_Ready
+# from the lead Sheet into Neon. Off until the repo variable ENABLE_SYNC is "true".
+on:
+  schedule:
+    - cron: "30 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: ${{ vars.ENABLE_SYNC == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      LEAD_SHEET_ID: ${{ secrets.LEAD_SHEET_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m sync.sync_bridge

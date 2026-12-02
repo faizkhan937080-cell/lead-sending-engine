@@ -1,0 +1,33 @@
+name: sticky_hold
+
+# Daily 01:00 UTC: X11 sticky-sender hold (5 days) -> SENDER_ABORTED_COOLDOWN (30 days), plus the X3/X19
+# lead housekeeping and the just-in-time re-verify of tomorrow's stale leads (python -m ops.daily_maintenance).
+# Off until the repo variable ENABLE_STICKY_HOLD is "true". Re-verify is skipped without REVERIFY_API_KEY.
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sticky_hold
+  cancel-in-progress: false
+
+jobs:
+  maintain:
+    if: ${{ vars.ENABLE_STICKY_HOLD == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      REVERIFY_API_KEY: ${{ secrets.REVERIFY_API_KEY }}
+      REVERIFY_API_URL: ${{ secrets.REVERIFY_API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m ops.daily_maintenance
