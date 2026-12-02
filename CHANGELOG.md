@@ -77,3 +77,8 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 
 ## PR #15 - 2026-12-03 - State sync
 - Changed: STATE.md records migration 007 applied, PR #14 deployed, and the secret/variable/workflow audit. No code change.
+
+## PR #16 - 2026-12-03 - Sync, sender and sticky_hold workflows; backup order
+- Added: sync.yml (ENABLE_SYNC, every 3h at :30), sender.yml (ENABLE_SENDER, every 30 min, single-flight, 29 min timeout), sticky_hold.yml (ENABLE_STICKY_HOLD, daily 01:00 UTC). Each also has workflow_dispatch and never sets DRY_RUN or GLOBAL_SEND_ENABLED.
+- Added: ops/sender_run.py (every ACTIVE mailbox via engine.sender.run_sender, one shared R1 budget) and ops/daily_maintenance.py (X11 sticky_hold + X3/X19 re-verify; re-verify skipped without REVERIFY_API_KEY).
+- Changed: backup.yml now always runs the backup job and restore_test has needs: backup, so the monthly restore test never meets an empty Backups/ folder. safety/ untouched.

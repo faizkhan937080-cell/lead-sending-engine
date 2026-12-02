@@ -1,0 +1,36 @@
+name: sender
+
+# Every 30 minutes: one pass over every ACTIVE mailbox (python -m ops.sender_run). Off until the repo
+# variable ENABLE_SENDER is "true". Real sending also needs GLOBAL_SEND_ENABLED=true and DRY_RUN=false in
+# the database (owner only); with DRY_RUN=true it only counts "would_send" and writes nothing.
+# The run leaves after 25 minutes (R1). The concurrency group means two runs never overlap.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sender
+  cancel-in-progress: false
+
+jobs:
+  send:
+    if: ${{ vars.ENABLE_SENDER == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      FERNET_MASTER_KEY: ${{ secrets.FERNET_MASTER_KEY }}
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      WARMUP_HMAC_KEY: ${{ secrets.WARMUP_HMAC_KEY }}
+      BUSINESS_ADDRESS: ${{ vars.BUSINESS_ADDRESS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m ops.sender_run

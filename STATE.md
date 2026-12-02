@@ -25,10 +25,10 @@ Last updated: 2026-12-02 | Branch: main (see 'Live state' at the end)
   2 slots, priority-5 push). Opt-outs and hard bounces suppress at once. Nothing is auto-sent.
 - inbox.approve_send.approve_and_send(connect, tenant, action_uuid, expected_msg_id): the dashboard / owner
   action. Safe to click twice; refuses when sending is off, the address is suppressed or you already replied.
-- engine.recovery.reconcile and engine.sticky_hold.run: callers schedule them (no workflow yet, see gaps).
+- PR #16 workflows, all off until their variable is true: sync.yml (ENABLE_SYNC, every 3h at :30, sync.sync_bridge), sender.yml (ENABLE_SENDER, every 30 min, `python -m ops.sender_run`: every ACTIVE mailbox, one shared 25-min budget, DRY_RUN/kill-switch/L1-L9/M3 stay inside run_sender), sticky_hold.yml (ENABLE_STICKY_HOLD, daily 01:00 UTC, `python -m ops.daily_maintenance`: X11 + X3/X19 re-verify, skipped without REVERIFY_API_KEY). engine.recovery.reconcile runs in recovery_warmup.yml.
 - `python -m ops.rollup_and_mirror` (hourly workflow, off until ENABLE_ROLLUP_MIRROR=true): refreshes
   dashboard_daily_rollups + Copy_Brain, writes the 4 zero-PII tabs to SENDING_MIRROR_SHEET_ID in one call.
-- `python -m db.backup` (Sundays) and `python -m db.restore_test` (1st of the month), off until ENABLE_BACKUP=true.
+- `python -m db.backup` (Sundays, and first on the 1st of the month) then `python -m db.restore_test` (1st, needs: backup), off until ENABLE_BACKUP=true.
 - Earlier: smoke test `python -m smoke_test.run_smoke`, sender, warm-up, health digest (ENABLE_HEALTH_DIGEST).
 
 ## Safe defaults (system_config seed)
@@ -40,7 +40,7 @@ DATABASE_URL, FERNET_MASTER_KEY, EXPECTED_SAFETY_GUARD_SHA256, GOOGLE_SERVICE_AC
 REVERIFY_API_KEY, REVERIFY_API_URL, NTFY_TOPIC, WARMUP_HMAC_KEY, SCREENSHOTS_FOLDER_ID, BACKUPS_FOLDER_ID,
 + SENDING_MIRROR_SHEET_ID (the "Lead Sending Mirror" Google Sheet; share it with the service account).
 Optional: BUSINESS_ADDRESS="Line one|Line two", CASE_STUDIES_PATH, TENANT_ID (default agency_self).
-Repo variables: ENABLE_REVERSE_DNC, ENABLE_HEALTH_DIGEST, + ENABLE_IMAP_WATCHER, + ENABLE_ROLLUP_MIRROR, + ENABLE_BACKUP, + ENABLE_WARMUP_RECOVERY, + ENABLE_DASHBOARD_COMMANDS.
+Repo variables: ENABLE_REVERSE_DNC, ENABLE_HEALTH_DIGEST, + ENABLE_IMAP_WATCHER, + ENABLE_ROLLUP_MIRROR, + ENABLE_BACKUP, + ENABLE_WARMUP_RECOVERY, + ENABLE_DASHBOARD_COMMANDS, + ENABLE_SYNC, + ENABLE_SENDER, + ENABLE_STICKY_HOLD.
 Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD, DASHBOARD_ADMIN_EMAIL, ...).
 
 ## Owner to-do (outside code)
@@ -54,7 +54,7 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
 - Backups are Fernet-encrypted (needs FERNET_MASTER_KEY to read) and never contain sender credentials.
 - restore_test checks decrypt + counts + checksum; it does not load the data into a database.
 - UNCERTAIN replies also stop follow-ups (safer than the spec). Until a first angle has 30 sends the offer
-  stays signal-driven. sticky_hold / incubation / sender runs still have no scheduled workflow.
+  stays signal-driven. Incubation promotion (engine.incubation) still has no scheduled workflow; Sent-folder IMAP APPEND (E5) is not wired in sender_run (Gmail auto-saves).
 - Dashboard: kill-switch is OFF-only (rule 3). The CI gate does not run the dashboard build/tests (ci_gate.yml is protected): run them locally.
 - A mailbox that does not auto-save Sent can not be recovered automatically (rows stay locked, shown in
   System_Problems_Log). Drafts left in Gmail Drafts after approval are not deleted.
@@ -63,14 +63,14 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
 - PR #6-#10 (details in CHANGELOG): `migrate` workflow (manual run, prints table count); Vercel build fixes ("@/" alias, build packages as dependencies); optional owner password login (scrypt hash + 12h cookie); login styling.
 
 ## Live state - 2026-12-02 (read this first; no secret values are recorded anywhere in this file)
-- Repo: PRs #1-#14 (GitHub numbers differ: #7 = PR #11, #8 = PR #12). Migrations 001-007 applied on Neon (20 tables; 007 applied 2026-12-02 22:37 UTC, 0 errors). Vercel deployed PR #14 (commit 224b14e). Branch protection on main requires the `gate` check; admins are not enforced (a direct admin push to main is possible).
+- Repo: PRs #1-#16 (GitHub numbers differ: #7 = PR #11, #8 = PR #12). Migrations 001-007 applied on Neon (20 tables; 007 applied 2026-12-02 22:37 UTC, 0 errors). Vercel deployed PR #14 (commit 224b14e). Branch protection on main requires the `gate` check; admins are not enforced (a direct admin push to main is possible).
 - Dashboard: https://send.itcodlab.com (Vercel project lead-sending-engine-dashboard). Owner password login works. GITHUB_REPO and GITHUB_DISPATCH_TOKEN are set in Vercel (Production).
 - Mailbox: one test sender added through the dashboard (a Gmail, status INCUBATION, today's cap 0). Sending is not live.
 - Mirror sheet "Lead Sending Mirror": configured, last export seen 2026-11-30. The sheet id stays in the SENDING_MIRROR_SHEET_ID secret.
 - Safety locks: DRY_RUN=true, GLOBAL_SEND_ENABLED=false (dashboard shows OFF; only the owner can turn it on, in Neon).
 - Command Center on 2026-12-01: 6 of 8 checks needed attention (guard hash L2, business address, bounce/spam no data, runner heartbeat, sheet sync, Drive access). Cause of the first three: rollup_mirror had no probe settings (fixed by PR #12); the owner still has to set the values.
 - Next steps, in order:
-  1. Checked 2026-12-03 from rollup_mirror run env: the 4 secrets are set and ENABLE_ROLLUP_MIRROR is true; variable BUSINESS_ADDRESS is still EMPTY (owner must set it). ENABLE_* true (jobs ran): DASHBOARD_COMMANDS, IMAP_WATCHER, WARMUP_RECOVERY, REVERSE_DNC, BACKUP (restore_test failed: no backup found). ENABLE_HEALTH_DIGEST is off. No sync, sender or sticky_hold workflow exists yet.
+  1. Checked 2026-12-03 from rollup_mirror run env: the 4 secrets are set and ENABLE_ROLLUP_MIRROR is true; variable BUSINESS_ADDRESS is still EMPTY (owner must set it). ENABLE_* true (jobs ran): DASHBOARD_COMMANDS, IMAP_WATCHER, WARMUP_RECOVERY, REVERSE_DNC, BACKUP (restore_test failed: no backup found). ENABLE_HEALTH_DIGEST is off. PR #16 adds sync/sender/sticky_hold workflows (variables ENABLE_SYNC, ENABLE_SENDER, ENABLE_STICKY_HOLD not set yet).
   2. Use Records > Add to Suppression for itcodlab.com (DOMAIN) and VIP domains. Built in PR #14: tenant scoped, queued to dashboard_commands, run by ops/suppression_command.py, audited (scope + result only); free-mail domains are rejected twice (form + worker). The free-mail list is copied into src/lib/generated/freemail.ts by bootstrap; edit config/freemail_domains.txt, then run `npm run bootstrap`.
   3. Run Sync + rollup + one DRY_RUN cycle until all 8 checks are green.
 - Also: official logo SVG not supplied (BrandLogo.tsx is a stand-in). SD12 (PR #11) sends Pricing Chase +3/+7d and Nurture 30/60/90d as touches 211+ through the normal L1-L9 path; the exact L6 reason is stored in outreach_messages.copy_error_reason (migration 006).

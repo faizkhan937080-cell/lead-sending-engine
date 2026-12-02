@@ -1,7 +1,8 @@
 name: backup
 
 # Sundays 02:00 UTC: encrypted database backup to the Drive Backups/ folder + 90-day body archival.
-# On the 1st of each month it also runs the restore test. Off until ENABLE_BACKUP is "true".
+# On the 1st of each month a fresh backup is made FIRST and the restore test runs only after it succeeded
+# (needs: backup), so the test never meets an empty Backups/ folder. Off until ENABLE_BACKUP is "true".
 on:
   schedule:
     - cron: "0 2 * * 0"
@@ -13,7 +14,7 @@ permissions:
 
 jobs:
   backup:
-    if: ${{ vars.ENABLE_BACKUP == 'true' && github.event.schedule != '30 3 1 * *' }}
+    if: ${{ vars.ENABLE_BACKUP == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -30,6 +31,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m db.backup
   restore_test:
+    needs: backup
     if: ${{ vars.ENABLE_BACKUP == 'true' && github.event.schedule == '30 3 1 * *' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
