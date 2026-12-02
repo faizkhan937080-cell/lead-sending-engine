@@ -63,7 +63,7 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
 - PR #6-#10 (details in CHANGELOG): `migrate` workflow (manual run, prints table count); Vercel build fixes ("@/" alias, build packages as dependencies); optional owner password login (scrypt hash + 12h cookie); login styling.
 
 ## Live state - 2026-12-02 (read this first; no secret values are recorded anywhere in this file)
-- Repo: PRs #1-#12 merged (GitHub numbers differ: #7 = PR #11, #8 = PR #12). Migrations 001-006 applied on Neon, 20 public tables. Branch protection on main requires the `gate` check; admins are not enforced (a direct admin push to main is possible).
+- Repo: PRs #1-#14 (GitHub numbers differ: #7 = PR #11, #8 = PR #12). Migrations 001-006 applied on Neon (20 tables); 007 (allows the ADD_SUPPRESSION command) is NEW and must be applied by dispatching the `migrate` workflow. Branch protection on main requires the `gate` check; admins are not enforced (a direct admin push to main is possible).
 - Dashboard: https://send.itcodlab.com (Vercel project lead-sending-engine-dashboard). Owner password login works. GITHUB_REPO and GITHUB_DISPATCH_TOKEN are set in Vercel (Production).
 - Mailbox: one test sender added through the dashboard (a Gmail, status INCUBATION, today's cap 0). Sending is not live.
 - Mirror sheet "Lead Sending Mirror": configured, last export seen 2026-11-30. The sheet id stays in the SENDING_MIRROR_SHEET_ID secret.
@@ -71,6 +71,6 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
 - Command Center on 2026-12-01: 6 of 8 checks needed attention (guard hash L2, business address, bounce/spam no data, runner heartbeat, sheet sync, Drive access). Cause of the first three: rollup_mirror had no probe settings (fixed by PR #12); the owner still has to set the values.
 - Next steps, in order:
   1. Owner sets GitHub Actions secrets EXPECTED_SAFETY_GUARD_SHA256, LEAD_SHEET_ID, SCREENSHOTS_FOLDER_ID, BACKUPS_FOLDER_ID, variable BUSINESS_ADDRESS, and variable ENABLE_ROLLUP_MIRROR=true. Not confirmed yet.
-  2. Dashboard has no "Add to Suppression" button (Records only searches). Build it on Screen 6 for itcodlab.com and VIP domains. Not built.
+  2. Run `migrate` (007). Then use Records > Add to Suppression for itcodlab.com (DOMAIN) and VIP domains. Built in PR #14: tenant scoped, queued to dashboard_commands, run by ops/suppression_command.py, audited (scope + result only); free-mail domains are rejected twice (form + worker). The free-mail list is copied into src/lib/generated/freemail.ts by bootstrap; edit config/freemail_domains.txt, then run `npm run bootstrap`.
   3. Run Sync + rollup + one DRY_RUN cycle until all 8 checks are green.
 - Also: official logo SVG not supplied (BrandLogo.tsx is a stand-in). SD12 (PR #11) sends Pricing Chase +3/+7d and Nurture 30/60/90d as touches 211+ through the normal L1-L9 path; the exact L6 reason is stored in outreach_messages.copy_error_reason (migration 006).

@@ -55,3 +55,40 @@ def test_main_returns_one_when_the_database_is_down():
     def down():
         raise RuntimeError("down")
     assert dashboard_commands.main({}, connect_fn=down) == 1
+
+
+def run_add(pg, scope, value):
+    return command_handlers.run_one("ADD_SUPPRESSION", "agency_self", {"scope": scope, "value": value}, {}, Tracker(pg))
+
+
+def test_migration_007_allows_the_suppression_command(pg):
+    queue(pg, "ADD_SUPPRESSION", {"scope": "DOMAIN", "value": "co1.example"})
+    with pytest.raises(Exception):
+        queue(pg, "NOT_A_COMMAND")
+
+
+def test_add_suppression_domain_and_email_are_tenant_scoped(pg):
+    assert run_add(pg, "DOMAIN", " @ItCodLab.com ") == "ADDED"
+    assert run_add(pg, "DOMAIN", "itcodlab.com") == "ALREADY_SUPPRESSED"
+    assert run_add(pg, "EMAIL", "Person@Co1.Example") == "ADDED"
+    rows = pg.execute("SELECT scope, suppression_tier, tenant_id, company_domain, email_lower, reason "
+                      "FROM suppression_list ORDER BY id").fetchall()
+    assert rows == [("DOMAIN", "TENANT_SCOPED", "agency_self", "itcodlab.com", None, "DASHBOARD_MANUAL"),
+                    ("EMAIL", "TENANT_SCOPED", "agency_self", None, "person@co1.example", "DASHBOARD_MANUAL")]
+
+
+@pytest.mark.parametrize("domain", ["gmail.com", "GMAIL.com", "mail.yahoo.com", "@outlook.com"])
+def test_free_mail_domains_are_never_domain_suppressed(pg, domain):
+    assert run_add(pg, "DOMAIN", domain) == "REJECTED_FREEMAIL"
+    assert pg.execute("SELECT count(*) FROM suppression_list").fetchone()[0] == 0
+
+
+def test_a_single_free_mail_address_may_be_suppressed(pg):
+    assert run_add(pg, "EMAIL", "someone@gmail.com") == "ADDED"
+
+
+@pytest.mark.parametrize("scope,value,code", [("DOMAIN", "not a domain", "BAD_VALUE"), ("DOMAIN", "a@b.com", "BAD_VALUE"),
+                                              ("EMAIL", "nope", "BAD_VALUE"), ("TEAM", "x.com", "BAD_SCOPE")])
+def test_bad_input_is_refused_with_a_code(pg, scope, value, code):
+    assert run_add(pg, scope, value) == code
+    assert pg.execute("SELECT count(*) FROM suppression_list").fetchone()[0] == 0

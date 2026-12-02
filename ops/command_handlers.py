@@ -8,6 +8,7 @@ import os
 from db import erase_lead
 from db.connection import connect, set_tenant_context
 from inbox.approve_send import approve_and_send
+from ops.suppression_command import add_rule
 
 
 def approve_send(tenant_id, payload, env, connect_fn):
@@ -41,7 +42,7 @@ def erase(tenant_id, payload, env, connect_fn):
 
 
 HANDLERS = {"APPROVE_SEND": approve_send, "REVERSE_DNC": reverse_dnc, "SYNC_NOW": sync_now,
-            "ERASE_LEAD": erase}
+            "ERASE_LEAD": erase, "ADD_SUPPRESSION": add_rule}
 
 
 def run_one(command, tenant_id, payload, env=None, connect_fn=connect):
