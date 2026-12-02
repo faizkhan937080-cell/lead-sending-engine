@@ -25,10 +25,10 @@ Last updated: 2026-12-02 | Branch: main (see 'Live state' at the end)
   2 slots, priority-5 push). Opt-outs and hard bounces suppress at once. Nothing is auto-sent.
 - inbox.approve_send.approve_and_send(connect, tenant, action_uuid, expected_msg_id): the dashboard / owner
   action. Safe to click twice; refuses when sending is off, the address is suppressed or you already replied.
-- PR #16 workflows, all off until their variable is true: sync.yml (ENABLE_SYNC, every 3h at :30, sync.sync_bridge), sender.yml (ENABLE_SENDER, every 30 min, `python -m ops.sender_run`: every ACTIVE mailbox, one shared 25-min budget, DRY_RUN/kill-switch/L1-L9/M3 stay inside run_sender), sticky_hold.yml (ENABLE_STICKY_HOLD, daily 01:00 UTC, `python -m ops.daily_maintenance`: X11 + X3/X19 re-verify, skipped without REVERIFY_API_KEY). engine.recovery.reconcile runs in recovery_warmup.yml.
+- PR #16 workflows, all off until their variable is true: sync.yml (ENABLE_SYNC, daily 00:00 UTC, sync_bridge then reverse_dnc), sender.yml (ENABLE_SENDER, cron 17 13,14,15 + 43 4,5,6 UTC = US and India mornings, `python -m ops.sender_run`: every ACTIVE mailbox, one shared 25-min budget, DRY_RUN/kill-switch/L1-L9/M3 stay inside run_sender), sticky_hold.yml (ENABLE_STICKY_HOLD, every 6h at :37, `python -m ops.daily_maintenance`: X11 + X3/X19 re-verify, skipped without REVERIFY_API_KEY). engine.recovery.reconcile runs in recovery_warmup.yml.
 - `python -m ops.rollup_and_mirror` (hourly workflow, off until ENABLE_ROLLUP_MIRROR=true): refreshes
   dashboard_daily_rollups + Copy_Brain, writes the 4 zero-PII tabs to SENDING_MIRROR_SHEET_ID in one call.
-- `python -m db.backup` (Sundays, and first on the 1st of the month) then `python -m db.restore_test` (1st, needs: backup), off until ENABLE_BACKUP=true.
+- `python -m db.backup` (Sundays; on the 1st the same job runs it first, then `python -m db.restore_test`), off until ENABLE_BACKUP=true.
 - Earlier: smoke test `python -m smoke_test.run_smoke`, sender, warm-up, health digest (ENABLE_HEALTH_DIGEST).
 
 ## Safe defaults (system_config seed)
@@ -63,7 +63,7 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
 - PR #6-#10 (details in CHANGELOG): `migrate` workflow (manual run, prints table count); Vercel build fixes ("@/" alias, build packages as dependencies); optional owner password login (scrypt hash + 12h cookie); login styling.
 
 ## Live state - 2026-12-02 (read this first; no secret values are recorded anywhere in this file)
-- Repo: PRs #1-#16 (GitHub numbers differ: #7 = PR #11, #8 = PR #12). Migrations 001-007 applied on Neon (20 tables; 007 applied 2026-12-02 22:37 UTC, 0 errors). Vercel deployed PR #14 (commit 224b14e). Branch protection on main requires the `gate` check; admins are not enforced (a direct admin push to main is possible).
+- Repo: PRs #1-#17 (GitHub numbers differ: #7 = PR #11, #8 = PR #12). Migrations 001-007 applied on Neon (20 tables; 007 applied 2026-12-02 22:37 UTC, 0 errors). Vercel deployed PR #14 (commit 224b14e). Branch protection on main requires the `gate` check; admins are not enforced (a direct admin push to main is possible).
 - Dashboard: https://send.itcodlab.com (Vercel project lead-sending-engine-dashboard). Owner password login works. GITHUB_REPO and GITHUB_DISPATCH_TOKEN are set in Vercel (Production).
 - Mailbox: one test sender added through the dashboard (a Gmail, status INCUBATION, today's cap 0). Sending is not live.
 - Mirror sheet "Lead Sending Mirror": configured, last export seen 2026-11-30. The sheet id stays in the SENDING_MIRROR_SHEET_ID secret.

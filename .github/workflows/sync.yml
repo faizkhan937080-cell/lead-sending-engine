@@ -1,10 +1,10 @@
 name: sync
 
-# Every 3 hours at :30 (30 minutes after the extraction engine's top-of-hour run): pulls Hot_Leads_Ready
-# from the lead Sheet into Neon. Off until the repo variable ENABLE_SYNC is "true".
+# Daily 00:00 UTC (05:30 IST): pulls Hot_Leads_Ready from the lead Sheet into Neon, then flushes new
+# suppressions to the Do_Not_Contact tab. Off until the repo variable ENABLE_SYNC is "true".
 on:
   schedule:
-    - cron: "30 */3 * * *"
+    - cron: "0 0 * * *"
   workflow_dispatch:
 
 permissions:
@@ -30,3 +30,4 @@ jobs:
           python-version: "3.13"
       - run: pip install -r requirements.txt
       - run: python -m sync.sync_bridge
+      - run: python -m sync.reverse_dnc

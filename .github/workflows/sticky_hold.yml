@@ -1,11 +1,11 @@
 name: sticky_hold
 
-# Daily 01:00 UTC: X11 sticky-sender hold (5 days) -> SENDER_ABORTED_COOLDOWN (30 days), plus the X3/X19
+# Every 6 hours at :37: X11 sticky-sender hold (5 days) -> SENDER_ABORTED_COOLDOWN (30 days), plus the X3/X19
 # lead housekeeping and the just-in-time re-verify of tomorrow's stale leads (python -m ops.daily_maintenance).
 # Off until the repo variable ENABLE_STICKY_HOLD is "true". Re-verify is skipped without REVERIFY_API_KEY.
 on:
   schedule:
-    - cron: "0 1 * * *"
+    - cron: "37 */6 * * *"
   workflow_dispatch:
 
 permissions:
