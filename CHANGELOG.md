@@ -66,3 +66,6 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 
 ## PR #12 - 2026-12-01 - Health probe env
 - Changed: rollup_mirror.yml passes EXPECTED_SAFETY_GUARD_SHA256, BUSINESS_ADDRESS, LEAD_SHEET_ID, SCREENSHOTS_FOLDER_ID, BACKUPS_FOLDER_ID so the dashboard checks L2/M1/X6 can turn green. safety/ untouched.
+
+## PR #13 - 2026-12-02 - State sync
+- Changed: STATE.md gets a 'Live state' section (no secret values). No code change.

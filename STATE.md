@@ -1,6 +1,6 @@
 # STATE.md - live status (update in every code/workflow/config PR)
 
-Last updated: 2026-11-29 | Branch: pr-5-sending-dashboard
+Last updated: 2026-12-02 | Branch: main (see 'Live state' at the end)
 
 ## Status
 - PR #1 Foundation, PR #2 Sync + Safety (waits for the owner approval line), PR #3 Copy + Sender +
@@ -75,3 +75,16 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
 
 ## PR #12 - 2026-12-01 - Health probe env
 - rollup_mirror workflow now receives the probe settings. Owner sets repo secrets EXPECTED_SAFETY_GUARD_SHA256, LEAD_SHEET_ID, SCREENSHOTS_FOLDER_ID, BACKUPS_FOLDER_ID and variable BUSINESS_ADDRESS.
+
+## Live state - 2026-12-02 (read this first; no secret values are recorded anywhere in this file)
+- Repo: PRs #1-#12 merged (GitHub numbers differ: #7 = PR #11, #8 = PR #12). Migrations 001-006 applied on Neon, 20 public tables. Branch protection on main requires the `gate` check; admins are not enforced (a direct admin push to main is possible).
+- Dashboard: https://send.itcodlab.com (Vercel project lead-sending-engine-dashboard). Owner password login works. GITHUB_REPO and GITHUB_DISPATCH_TOKEN are set in Vercel (Production).
+- Mailbox: one test sender added through the dashboard (a Gmail, status INCUBATION, today's cap 0). Sending is not live.
+- Mirror sheet "Lead Sending Mirror": configured, last export seen 2026-11-30. The sheet id stays in the SENDING_MIRROR_SHEET_ID secret.
+- Safety locks: DRY_RUN=true, GLOBAL_SEND_ENABLED=false (dashboard shows OFF; only the owner can turn it on, in Neon).
+- Command Center on 2026-12-01: 6 of 8 checks needed attention (guard hash L2, business address, bounce/spam no data, runner heartbeat, sheet sync, Drive access). Cause of the first three: rollup_mirror had no probe settings (fixed by PR #12); the owner still has to set the values.
+- Next steps, in order:
+  1. Owner sets GitHub Actions secrets EXPECTED_SAFETY_GUARD_SHA256, LEAD_SHEET_ID, SCREENSHOTS_FOLDER_ID, BACKUPS_FOLDER_ID, variable BUSINESS_ADDRESS, and variable ENABLE_ROLLUP_MIRROR=true. Not confirmed yet.
+  2. Dashboard has no "Add to Suppression" button (Records only searches). Build it on Screen 6 for itcodlab.com and VIP domains. Not built.
+  3. Run Sync + rollup + one DRY_RUN cycle until all 8 checks are green.
+- Still open: official logo SVG not supplied (BrandLogo.tsx is a hand-drawn stand-in with the official colours).
