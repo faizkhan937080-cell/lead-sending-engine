@@ -55,26 +55,12 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
 - restore_test checks decrypt + counts + checksum; it does not load the data into a database.
 - UNCERTAIN replies also stop follow-ups (safer than the spec). Until a first angle has 30 sends the offer
   stays signal-driven. sticky_hold / incubation / sender runs still have no scheduled workflow.
-- Dashboard: kill-switch is OFF-only (rule 3). Subsequences (SD12) are sent by the engine (PR #11). The CI gate does not run
-  the dashboard build/tests (ci_gate.yml is protected): run them locally. The logo is still a hand-drawn SVG (official colours):
-  swap the official file into src/components/BrandLogo.tsx.
+- Dashboard: kill-switch is OFF-only (rule 3). The CI gate does not run the dashboard build/tests (ci_gate.yml is protected): run them locally.
 - A mailbox that does not auto-save Sent can not be recovered automatically (rows stay locked, shown in
   System_Problems_Log). Drafts left in Gmail Drafts after approval are not deleted.
 - Live IMAP, Drive upload and Sheets export are untested against real services (fakes only).
 - Earlier: package is copy_engine/ (not copy/); case_studies.json is git-ignored; SHEET_CLAUDE needs pre-written copy.
-- PR #6: `migrate` workflow (manual run) applies db/migrations to Neon and prints the table count.
-- PR #7: next.config.mjs has an explicit "@/" webpack alias (Vercel build fix).
-- PR #8: build-time packages are regular dependencies in apps/dashboard/manifest.mjs (Vercel skipped devDependencies).
-- PR #9: dashboard also accepts an owner password (scrypt hash + signed 12h cookie) when DASHBOARD_PASSWORD_HASH and DASHBOARD_SESSION_SECRET are set. Cloudflare Access remains the stronger option.
-- PR #10: login form styling only.
-
-## PR #11 - 2026-12-01 - Final polish
-- Migration 006 (run the `migrate` workflow): outreach_messages.copy_error_reason (exact L6 codes, no email text) and leads.subsequence_step. Screen 4 shows the real reason.
-- SD12: engine sends PRICING_CHASE (+3/+7d) and NURTURE (30/60/90d) as touches 211+ through the normal sender path, so warm-up limits, window, suppression, kill-switch and the render guard all apply. REFERRAL_HANDOFF stays manual. Restarting a finished kind is skipped (touch already exists).
-- tests/test_repo_hygiene.py now allows a well-formed owner `APPROVED-BY-FAIZ:` line and fails only malformed ones. safety/ untouched.
-
-## PR #12 - 2026-12-01 - Health probe env
-- rollup_mirror workflow now receives the probe settings. Owner sets repo secrets EXPECTED_SAFETY_GUARD_SHA256, LEAD_SHEET_ID, SCREENSHOTS_FOLDER_ID, BACKUPS_FOLDER_ID and variable BUSINESS_ADDRESS.
+- PR #6-#10 (details in CHANGELOG): `migrate` workflow (manual run, prints table count); Vercel build fixes ("@/" alias, build packages as dependencies); optional owner password login (scrypt hash + 12h cookie); login styling.
 
 ## Live state - 2026-12-02 (read this first; no secret values are recorded anywhere in this file)
 - Repo: PRs #1-#12 merged (GitHub numbers differ: #7 = PR #11, #8 = PR #12). Migrations 001-006 applied on Neon, 20 public tables. Branch protection on main requires the `gate` check; admins are not enforced (a direct admin push to main is possible).
@@ -87,4 +73,4 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
   1. Owner sets GitHub Actions secrets EXPECTED_SAFETY_GUARD_SHA256, LEAD_SHEET_ID, SCREENSHOTS_FOLDER_ID, BACKUPS_FOLDER_ID, variable BUSINESS_ADDRESS, and variable ENABLE_ROLLUP_MIRROR=true. Not confirmed yet.
   2. Dashboard has no "Add to Suppression" button (Records only searches). Build it on Screen 6 for itcodlab.com and VIP domains. Not built.
   3. Run Sync + rollup + one DRY_RUN cycle until all 8 checks are green.
-- Still open: official logo SVG not supplied (BrandLogo.tsx is a hand-drawn stand-in with the official colours).
+- Also: official logo SVG not supplied (BrandLogo.tsx is a stand-in). SD12 (PR #11) sends Pricing Chase +3/+7d and Nurture 30/60/90d as touches 211+ through the normal L1-L9 path; the exact L6 reason is stored in outreach_messages.copy_error_reason (migration 006).
