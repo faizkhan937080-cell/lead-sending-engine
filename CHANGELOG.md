@@ -74,3 +74,6 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 - Added: Records form (Domain or Email, tenant scoped) queues ADD_SUPPRESSION; ops/suppression_command.py adds the rule via safety.suppression.add_suppression; admin_audit_log row holds scope + result code only.
 - Added: free-mail domains rejected for Domain scope in the form and again in the worker (src/lib/generated/freemail.ts is generated from config/freemail_domains.txt; a test checks they match).
 - Migration 007 (idempotent) lets dashboard_commands accept ADD_SUPPRESSION. Command payload holds the value (same RLS-protected database, never logged). Logo not changed: official SVG not supplied. safety/ untouched.
+
+## PR #15 - 2026-12-03 - State sync
+- Changed: STATE.md records migration 007 applied, PR #14 deployed, and the secret/variable/workflow audit. No code change.
