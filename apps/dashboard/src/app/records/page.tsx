@@ -1,5 +1,6 @@
 /** Screen 6: Suppression, Lead Sending Mirror Sheet and Audit Log (SD16, SD20, DS2). */
 import Link from "next/link";
+import { AddSuppression } from "@/components/AddSuppression";
 import { Card, Chip, Empty, Page, when } from "@/components/ui";
 import { currentActor } from "@/lib/auth/current";
 import { loadAudit, loadMirror, loadSuppression } from "@/lib/queries/records";
@@ -18,6 +19,7 @@ export default async function Records({ searchParams }: { searchParams: Promise<
         {mirror.cmds.length > 0 && <p className="mt-2 text-xs text-mute">Recent queued actions: {mirror.cmds.map((c) => `${c.command} ${c.status}`).join(", ")}</p>}
       </Card>
       <Card title="Suppression list">
+        <AddSuppression />
         <form className="mb-3 flex gap-2" action="/records"><input className="field" name="q" defaultValue={q} placeholder="Search email or domain" aria-label="Search suppression" /><button className="btn-primary">Search</button></form>
         {!sup.rows.length ? <Empty>No matching rows.</Empty> : (
           <div className="overflow-x-auto"><table className="w-full min-w-[520px]"><thead><tr><th className="th">Value</th><th className="th">Scope</th><th className="th">Tier</th><th className="th">Reason</th><th className="th">Added</th></tr></thead>

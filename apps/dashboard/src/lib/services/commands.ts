@@ -2,7 +2,7 @@
 import type { Actor } from "../auth/actor";
 import type { Tx } from "../db/tx";
 
-export type CommandName = "APPROVE_SEND" | "REVERSE_DNC" | "SYNC_NOW" | "ERASE_LEAD";
+export type CommandName = "APPROVE_SEND" | "REVERSE_DNC" | "SYNC_NOW" | "ERASE_LEAD" | "ADD_SUPPRESSION";
 
 export async function enqueue(
   c: Tx,

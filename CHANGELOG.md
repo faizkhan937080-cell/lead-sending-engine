@@ -69,3 +69,8 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 
 ## PR #13 - 2026-12-02 - State sync
 - Changed: STATE.md gets a 'Live state' section (no secret values). No code change.
+
+## PR #14 - 2026-12-02 - Add to Suppression (Screen 6)
+- Added: Records form (Domain or Email, tenant scoped) queues ADD_SUPPRESSION; ops/suppression_command.py adds the rule via safety.suppression.add_suppression; admin_audit_log row holds scope + result code only.
+- Added: free-mail domains rejected for Domain scope in the form and again in the worker (src/lib/generated/freemail.ts is generated from config/freemail_domains.txt; a test checks they match).
+- Migration 007 (idempotent) lets dashboard_commands accept ADD_SUPPRESSION. Command payload holds the value (same RLS-protected database, never logged). Logo not changed: official SVG not supplied. safety/ untouched.
