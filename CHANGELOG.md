@@ -82,3 +82,7 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 - Added: sync.yml (ENABLE_SYNC, every 3h at :30), sender.yml (ENABLE_SENDER, every 30 min, single-flight, 29 min timeout), sticky_hold.yml (ENABLE_STICKY_HOLD, daily 01:00 UTC). Each also has workflow_dispatch and never sets DRY_RUN or GLOBAL_SEND_ENABLED.
 - Added: ops/sender_run.py (every ACTIVE mailbox via engine.sender.run_sender, one shared R1 budget) and ops/daily_maintenance.py (X11 sticky_hold + X3/X19 re-verify; re-verify skipped without REVERIFY_API_KEY).
 - Changed: backup.yml now always runs the backup job and restore_test has needs: backup, so the monthly restore test never meets an empty Backups/ folder. safety/ untouched.
+
+## PR #17 - 2026-12-03 - Cron schedules and backup order (owner's PR #16 spec)
+- Changed: sync.yml daily 00:00 UTC (sync_bridge then reverse_dnc); sender.yml crons 17 13,14,15 and 43 4,5,6 UTC; sticky_hold.yml every 6h at :37. Gates, workflow_dispatch and cancel-in-progress: false unchanged.
+- Changed: backup.yml is one job: db.backup always runs first, db.restore_test runs after it on the monthly schedule. Backup files stay flat in Backups/ with the date in the name. safety/ untouched.

@@ -1,8 +1,8 @@
 name: backup
 
-# Sundays 02:00 UTC: encrypted database backup to the Drive Backups/ folder + 90-day body archival.
-# On the 1st of each month a fresh backup is made FIRST and the restore test runs only after it succeeded
-# (needs: backup), so the test never meets an empty Backups/ folder. Off until ENABLE_BACKUP is "true".
+# Sundays 02:00 UTC: encrypted database backup to the Drive Backups/ folder (file name carries the date)
+# + 90-day body archival. On the 1st of each month the SAME job then runs the restore test, after the fresh
+# backup step succeeded, so the test never meets an empty Backups/ folder. Off until ENABLE_BACKUP is "true".
 on:
   schedule:
     - cron: "0 2 * * 0"
@@ -12,11 +12,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
 jobs:
   backup:
     if: ${{ vars.ENABLE_BACKUP == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       FERNET_MASTER_KEY: ${{ secrets.FERNET_MASTER_KEY }}
@@ -29,21 +33,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements.txt
-      - run: python -m db.backup
-  restore_test:
-    needs: backup
-    if: ${{ vars.ENABLE_BACKUP == 'true' && github.event.schedule == '30 3 1 * *' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      FERNET_MASTER_KEY: ${{ secrets.FERNET_MASTER_KEY }}
-      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-      BACKUPS_FOLDER_ID: ${{ secrets.BACKUPS_FOLDER_ID }}
-      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - run: pip install -r requirements.txt
-      - run: python -m db.restore_test
+      - name: Fresh backup (always first)
+        run: python -m db.backup
+      - name: Restore test (monthly, only after the backup above succeeded)
+        if: ${{ github.event.schedule == '30 3 1 * *' }}
+        run: python -m db.restore_test
