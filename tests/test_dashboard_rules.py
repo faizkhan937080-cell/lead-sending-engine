@@ -62,6 +62,9 @@ def test_credentials_column_is_never_selected_by_the_dashboard():
             continue
         if p.name == "senders.ts" and p.parent.name == "services":
             continue                                    # the one INSERT that writes the Fernet token
+        if p.name == "sender-remove.ts" and p.parent.name == "services":
+            assert "SELECT sender_credentials_enc" not in p.read_text()
+            continue                                    # PR #32: write-only, overwrites it with the dead token
         assert "sender_credentials_enc" not in p.read_text(), p
 
 

@@ -1,4 +1,5 @@
 /** Screen 1: Command Center + Live Speed + Diagnostics (DS1, SD7, SD8, SD9, SD18, SD19). */
+import { Dropdown } from "@/components/Dropdown";
 import { Bars } from "@/components/Bars";
 import { BackupStatus } from "@/components/BackupStatus";
 import { AngleBoard } from "@/components/AngleBoard";
@@ -19,17 +20,18 @@ import { loadAnalytics } from "@/lib/queries/analytics";
 import { loadOps } from "@/lib/queries/ops";
 import { loadCommand } from "@/lib/queries/command";
 import { loadOverview } from "@/lib/queries/overview";
-import { ntfyTarget } from "@/lib/ntfy";
+import { loadNtfy } from "@/lib/queries/ntfy-status";
 
 export default async function CommandCenter() {
   const { tenant } = await currentActor();
-  const [o, a, ops, backups, cc] = await Promise.all([loadOverview(tenant), loadAnalytics(tenant), loadOps(tenant), loadBackups(tenant), loadCommand(tenant)]);
+  const [o, a, ops, backups, cc, ntfy] = await Promise.all([loadOverview(tenant), loadAnalytics(tenant), loadOps(tenant), loadBackups(tenant), loadCommand(tenant), loadNtfy(tenant)]);
   const m = o.metrics;
   const cap = ((m.mailboxes ?? []) as { daily_cap: number }[]).reduce((a, b) => a + (b.daily_cap || 0), 0);
   const eta = m.eta_completion_ist ? String(m.eta_completion_ist) : "n/a";
   return (
-    <Page title="Command Center" sub={`Numbers as of ${when(o.rolledUpAt)}. Press Refresh to reload.`}>
-      <MasterBar flags={o.flags} ntfy={ntfyTarget() !== null} backups={backups} />
+    <Page title="Command Center" sub={`Numbers as of ${when(o.rolledUpAt)}. Press Refresh to reload.`}
+      controls={<Dropdown label="Go to" items={[{ label: "Mailboxes", href: "/fleet" }, { label: "Replies", href: "/inbox" }, { label: "Copy Studio", href: "/copy" }, { label: "Pipeline", href: "/crm" }, { label: "Records", href: "/records" }]} />}>
+      <MasterBar flags={o.flags} ntfy={ntfy.connected} backups={backups} />
       <FunnelCard funnel={cc.funnel} today={cc.sends.today} all={cc.sends.all} capacityPct={cc.fleet.capacityPct} />
       <HealthChecks checks={o.checks} checkedAt={cc.checkedAt} />
       <div className="grid gap-3 lg:grid-cols-2">
