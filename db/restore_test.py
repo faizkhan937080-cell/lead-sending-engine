@@ -1,8 +1,8 @@
 """Monthly restore check (B8). One job: prove the newest backup can really be opened and is complete.
 
 Downloads the latest Drive backup, decrypts it with FERNET_MASTER_KEY, un-gzips it and checks: manifest present,
-every table's row count matches, the sha256 matches, required key columns exist, and no sender credentials are
-inside. It does NOT load the data into a database (integrity check only). Failure -> urgent ntfy.
+every table's row count matches, the sha256 matches, required key columns exist, and every sender credential is
+still encrypted. It does NOT load the data into a database (integrity check only). Failure -> urgent ntfy.
 """
 import gzip
 import hashlib
@@ -26,6 +26,12 @@ class RestoreError(RuntimeError):
     pass
 
 
+def read_manifest(blob, key=None):
+    """The manifest line of a backup (decrypts, never loads rows anywhere)."""
+    lines = [x for x in gzip.decompress(_fernet(key).decrypt(blob)).split(b"\n") if x]
+    return json.loads(lines[-1])
+
+
 def verify(blob, key=None):
     """Raises RestoreError when anything is wrong; returns {table: rows} when the backup is sound."""
     try:
@@ -42,9 +48,10 @@ def verify(blob, key=None):
         item = json.loads(line)
         counts[item["t"]] = counts.get(item["t"], 0) + 1
         seen_cols.setdefault(item["t"], set(item["r"]))
-        if "sender_credentials_enc" in item["r"]:
-            raise RestoreError("credentials found in backup")
-    if counts != manifest["counts"] or digest.hexdigest() != manifest["sha256"]:
+        token = item["r"].get("sender_credentials_enc")
+        if token and not str(token).startswith("gAAAA"):
+            raise RestoreError("plain credential found in backup")
+    if {k: v for k, v in counts.items() if v} != {k: v for k, v in manifest["counts"].items() if v} or digest.hexdigest() != manifest["sha256"]:
         raise RestoreError("row counts or checksum do not match the manifest")
     for table, col in REQUIRED.items():
         if counts.get(table) and col not in seen_cols[table]:

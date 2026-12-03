@@ -13,8 +13,7 @@ KEY = vault.generate_key()
 
 
 class FakeDrive:
-    """AuthorizedSession stand-in: POST = upload, GET list / media."""
-
+    """AuthorizedSession stand-in: POST = upload, PATCH = overwrite, GET list / media."""
     def __init__(self, fail_upload=False):
         self.files, self.fail, self.posts = {}, fail_upload, []
 
@@ -26,6 +25,11 @@ class FakeDrive:
         name = json.loads(data.split(b"\r\n\r\n")[1].split(b"\r\n--")[0])["name"]
         self.files[fid] = (name, data.split(b"\r\n\r\n", 2)[2].rsplit(b"\r\n--", 1)[0])
         return type("R", (), {"status_code": 200, "json": lambda s, f=fid: {"id": f}})()
+
+    def patch(self, url, params=None, data=None, headers=None, timeout=None):
+        fid = url.rsplit("/", 1)[-1]
+        self.files[fid] = (self.files[fid][0], data)
+        return type("R", (), {"status_code": 200})()
 
     def get(self, url, params=None, timeout=None):
         if params and params.get("alt") == "media":
@@ -54,7 +58,7 @@ def do_backup(pg, drive=None, **kw):
     return out, drive, notes
 
 
-def test_x20_backup_is_encrypted_gzip_jsonl_with_a_manifest_and_no_credentials(pg):
+def test_x20_backup_is_encrypted_gzip_jsonl_with_a_manifest_and_encrypted_credentials(pg):
     populate(pg)
     out, drive, _ = do_backup(pg)
     name, blob = drive.files[out["file_id"]]
@@ -62,7 +66,7 @@ def test_x20_backup_is_encrypted_gzip_jsonl_with_a_manifest_and_no_credentials(p
     lines = gzip.decompress(vault._fernet(KEY).decrypt(blob)).decode().splitlines()
     manifest = json.loads(lines[-1])
     assert manifest["manifest"] and manifest["counts"]["leads"] == 2 and manifest["counts"]["outreach_messages"] == 2
-    assert "sender_credentials_enc" not in "".join(lines) and "gAAAAA" not in "".join(lines)
+    assert '"sender_credentials_enc": "gAAAA' in "".join(lines) and manifest["schema"] and "state_md" in manifest["counts"]
     assert out["rows"] == sum(manifest["counts"].values())
 
 
@@ -107,8 +111,7 @@ def test_x20_inbox_bookkeeping_older_than_120_days_is_pruned(pg):
 def test_b8_restore_test_passes_on_a_good_backup_and_reports_row_counts(pg):
     populate(pg)
     _, drive, _ = do_backup(pg)
-    code = restore_test.main({"BACKUPS_FOLDER_ID": "FOLDER1"}, drive_session=drive, key=KEY)
-    assert code == 0
+    assert restore_test.main({"BACKUPS_FOLDER_ID": "FOLDER1"}, drive_session=drive, key=KEY) == 0
 
 
 def test_b8_restore_test_detects_tampering_wrong_key_and_missing_backup(pg):
@@ -125,23 +128,22 @@ def test_b8_restore_test_detects_tampering_wrong_key_and_missing_backup(pg):
 def test_b8_restore_test_rejects_a_backup_whose_counts_do_not_match(pg):
     lines = [json.dumps({"t": "leads", "r": {"email_lower": "a"}}).encode(),
              json.dumps({"manifest": True, "counts": {t: 0 for t in backup.TABLES}, "sha256": "x"}).encode()]
-    blob = vault._fernet(KEY).encrypt(gzip.compress(b"\n".join(lines) + b"\n"))
     with pytest.raises(restore_test.RestoreError):
-        restore_test.verify(blob, KEY)
+        restore_test.verify(vault._fernet(KEY).encrypt(gzip.compress(b"\n".join(lines) + b"\n")), KEY)
 
 
-def test_b8_credentials_inside_a_backup_are_a_failure(pg):
-    row = json.dumps({"t": "sender_accounts", "r": {"email": "a", "sender_credentials_enc": "gAAAAAx"}}).encode()
+def test_b8_a_plain_credential_inside_a_backup_is_a_failure(pg):
+    row = json.dumps({"t": "sender_accounts", "r": {"email": "a", "sender_credentials_enc": "plain-password"}}).encode()
     manifest = json.dumps({"manifest": True, "counts": {"sender_accounts": 1}, "sha256": "x"}).encode()
-    blob = vault._fernet(KEY).encrypt(gzip.compress(row + b"\n" + manifest + b"\n"))
-    with pytest.raises(restore_test.RestoreError, match="credentials"):
-        restore_test.verify(blob, KEY)
+    with pytest.raises(restore_test.RestoreError, match="plain credential"):
+        restore_test.verify(vault._fernet(KEY).encrypt(gzip.compress(row + b"\n" + manifest + b"\n")), KEY)
 
 
 def test_drive_upload_uses_multipart_into_the_folder_with_a_long_timeout():
     drive = FakeDrive()
     fid = drive_files.upload(drive, "FOLDER9", "x.bin", b"\x00\x01payload")
-    url, params, headers, timeout = drive.posts[0]
+    _, params, headers, timeout = drive.posts[0]
     assert params["uploadType"] == "multipart" and headers["Content-Type"].startswith("multipart/related")
     assert timeout == drive_files.BODY_TIMEOUT_S and drive.files[fid][1] == b"\x00\x01payload"
     assert drive_files.list_files(drive, "FOLDER9", "x")[0]["name"] == "x.bin"
+

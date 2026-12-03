@@ -39,11 +39,11 @@ def test_runs_twice_with_zero_errors_and_makes_20_tables(conn):
              "005_dashboard.sql", "006_polish.sql", "007_suppression_command.sql", "008_sender_command.sql",
              "009_autopause_placement.sql", "010_warmup_reply_queue.sql",
              "011_verified_placement.sql", "012_ops_events.sql",
-             "013_send_reply_command.sql"]
+             "013_send_reply_command.sql", "014_backup_runs.sql"]
     assert migrate.run(conn) == names
     assert migrate.run(conn) == []                        # recorded files are skipped
     assert migrate.run(conn, replay=True) == names        # and every file is still safe to re-run
-    assert count_tables(conn) == 23  # 18 + inbox_seen (PR #4) + dashboard_commands (PR #5)
+    assert count_tables(conn) == 24  # 18 + inbox_seen (PR #4) + dashboard_commands (PR #5)
     assert scalar(conn, "SELECT count(*) FROM system_config") == 5
 
 
@@ -128,6 +128,6 @@ def test_live_database_with_newer_command_rows_is_baselined_not_replayed(conn):
     conn.execute("INSERT INTO dashboard_commands (command, action_uuid, actor_email) "
                  "VALUES ('SET_SENDER', gen_random_uuid(), 'owner')")
     assert migrate.run(conn) == ["012_ops_events.sql",
-             "013_send_reply_command.sql"]        # 001-011 baselined, only the newer file runs
+             "013_send_reply_command.sql", "014_backup_runs.sql"]        # 001-011 baselined, only the newer file runs
     assert scalar(conn, "SELECT count(*) FROM schema_migrations") == len(migrate.list_migrations())
     assert scalar(conn, "SELECT count(*) FROM dashboard_commands") == 1

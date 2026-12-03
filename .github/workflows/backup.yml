@@ -1,11 +1,11 @@
 name: backup
 
-# Sundays 02:00 UTC: encrypted database backup to the Drive Backups/ folder (file name carries the date)
-# + 90-day body archival. On the 1st of each month the SAME job then runs the restore test, after the fresh
+# Every 2 days 02:00 UTC: full encrypted database backup into the 4 rotating Drive slot files in Backups/
+# (sender passwords stay Fernet-encrypted) + STATE.md snapshot + 90-day body archival. On the 1st of each month the SAME job then runs the restore test, after the fresh
 # backup step succeeded, so the test never meets an empty Backups/ folder. Off until ENABLE_BACKUP is "true".
 on:
   schedule:
-    - cron: "0 2 * * 0"
+    - cron: "0 2 */2 * *"
     - cron: "30 3 1 * *"
   workflow_dispatch:
 
@@ -39,3 +39,6 @@ jobs:
       - name: Restore test (monthly, only after the backup above succeeded)
         if: ${{ github.event.schedule == '30 3 1 * *' }}
         run: python -m db.restore_test
+      - name: Restore dry-run (monthly, writes nothing)
+        if: ${{ github.event.schedule == '30 3 1 * *' }}
+        run: python -m ops.restore_verify
