@@ -53,6 +53,10 @@ def test_browser_code_never_touches_the_database():
 def test_no_polling_or_websockets():
     for p in files(".ts", ".tsx"):
         text = p.read_text()
+        if p.name == "edge-tts.ts" and p.parent.name == "copilot":
+            # PR #36: one server-side socket per voice request (neural TTS), never in the browser
+            assert "setInterval" not in text and "EventSource" not in text, p
+            continue
         assert "setInterval" not in text and "WebSocket" not in text and "EventSource" not in text, p
 
 

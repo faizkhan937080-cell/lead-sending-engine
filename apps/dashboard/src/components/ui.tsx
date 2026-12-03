@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export function Card({ title, aside, children, className = "" }: { title?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`glass min-w-0 p-4 ${className}`}>
+    <section className={`glass min-w-0 p-4 sm:p-5 ${className}`}>
       {(title || aside) && (
         <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
           {title && <h2 className="text-sm font-semibold tracking-tight">{title}</h2>}
@@ -18,9 +18,9 @@ export function Card({ title, aside, children, className = "" }: { title?: strin
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
     <div className="glass p-4">
-      <div className="text-xs font-medium text-mute">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tracking-tight">{value}</div>
-      {hint && <div className="mt-0.5 text-xs text-mute">{hint}</div>}
+      <div className="kpi-label">{label}</div>
+      <div className="num mt-1.5 text-2xl font-semibold tracking-tight">{value}</div>
+      {hint && <div className="mt-1 text-xs text-mute">{hint}</div>}
     </div>
   );
 }

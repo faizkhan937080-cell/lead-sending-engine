@@ -6,7 +6,7 @@ import { linkedinDone } from "@/actions/crm";
 export function LinkedinTask({ id, name }: { id: number; name: string }) {
   const [busy, start] = useTransition();
   return (
-    <li className="flex items-center justify-between gap-2 rounded-lg bg-white/60 p-3">
+    <li className="flex items-center justify-between gap-2 rounded-xl bg-sub p-3">
       <span className="min-w-0 truncate text-sm">Send a LinkedIn note to {name}</span>
       <button className="btn-ghost min-h-[36px] shrink-0 px-3" disabled={busy} onClick={() => start(async () => { await linkedinDone(id); })}>Done</button>
     </li>

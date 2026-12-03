@@ -17,7 +17,7 @@ export function HealthChecks({ checks, checkedAt }: { checks: Check[]; checkedAt
       </summary>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
         {checks.map((c) => (
-          <li key={c.id} className="space-y-1 rounded-lg bg-white/60 p-3">
+          <li key={c.id} className="space-y-1 rounded-xl bg-sub p-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 text-sm font-medium">{c.label} <span className="text-xs text-mute">{c.code}</span></div>
               <Chip tone={TONE[c.level]}>{WORD[c.level]}</Chip>

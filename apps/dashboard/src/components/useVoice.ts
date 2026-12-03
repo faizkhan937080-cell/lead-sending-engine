@@ -1,5 +1,5 @@
 "use client";
-/** Copilot voice (PR #33). One job: mic -> text (Groq Whisper through our route, else the browser's SpeechRecognition) and text -> speech (speechSynthesis). */
+/** Copilot voice (PR #33). One job: mic -> text (Groq Whisper through our route, else the browser's SpeechRecognition) and the auto-speak switch (speech itself lives in lib/speech-player). */
 import { useCallback, useRef, useState } from "react";
 
 type SR = { lang: string; interimResults: boolean; onresult: (e: any) => void; onerror: () => void; onend: () => void; start: () => void; stop: () => void };
@@ -42,11 +42,5 @@ export function useVoice(onText: (t: string) => void) {
   }, [browserListen, onText]);
 
   const stop = useCallback(() => { if (rec.current?.state === "recording") rec.current.stop(); sr.current?.stop(); setListening(false); }, []);
-  const say = useCallback((text: string) => {
-    if (!speak || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.lang = /[ऀ-ॿ]/.test(text) ? "hi-IN" : "en-IN";
-    window.speechSynthesis.speak(u);
-  }, [speak]);
-  return { listening, start, stop, speak, setSpeak: (v: boolean) => { setSpeak(v); if (!v && "speechSynthesis" in window) window.speechSynthesis.cancel(); }, say };
+  return { listening, start, stop, speak, setSpeak };
 }
