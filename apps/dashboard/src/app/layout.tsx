@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { CopilotLauncher } from "@/components/CopilotLauncher";
 import { TopNav } from "@/components/TopNav";
 import { currentActor } from "@/lib/auth/current";
 import { passwordLoginEnabled } from "@/lib/auth/password-login";
@@ -17,6 +18,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
       <>
         <TopNav tenant={actor.tenant} options={options} />
         <main className="mx-auto max-w-6xl px-3 py-4 sm:py-6">{children}</main>
+        <CopilotLauncher />
       </>
     );
   } catch {
