@@ -1,0 +1,26 @@
+name: neon_report
+
+# Manual only: print PII-free aggregate numbers from Neon (mailbox handles + status, lead status counts, last backup, row counts).
+on:
+  workflow_dispatch:
+  push:
+    branches: [pr32-mailbox-remove-ui]   # temporary: removed before merge
+    paths: [.github/workflows/neon_report.yml, ops/neon_report.py]
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      FERNET_MASTER_KEY: ${{ secrets.FERNET_MASTER_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m ops.neon_report
