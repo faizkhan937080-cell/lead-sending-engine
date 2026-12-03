@@ -34,12 +34,15 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="py-6 text-center text-sm text-mute">{children}</p>;
 }
 
-export function Page({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
+export function Page({ title, sub, controls, children }: { title: string; sub?: string; controls?: ReactNode; children: ReactNode }) {
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
-        {sub && <p className="text-sm text-mute">{sub}</p>}
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
+          {sub && <p className="text-sm text-mute">{sub}</p>}
+        </div>
+        {controls && <div className="flex flex-wrap items-center gap-2">{controls}</div>}
       </div>
       {children}
     </div>

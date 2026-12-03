@@ -8,6 +8,7 @@ import { addSenderFlow } from "../lib/services/add-sender-flow";
 import { wakeWorker } from "../lib/services/commands";
 import { queueSenderChange } from "../lib/services/sender-command";
 import { queueSenderAction } from "../lib/services/sender-lifecycle";
+import { removeSenderNow } from "../lib/services/sender-remove";
 import { runMutation } from "../lib/services/outcome";
 import * as senders from "../lib/services/senders";
 
@@ -48,4 +49,11 @@ export async function bulkAddMailboxes(text: string) {
   } catch (err) {
     return { results: [], code: err instanceof AuthError ? "FORBIDDEN" : "ERROR" };
   }
+}
+
+/** PR #32: Remove runs straight in the database (no worker wait); the screen hides the row at once. */
+export async function removeMailbox(id: number) {
+  const out = await guarded((a) => removeSenderNow(a, Number(id)));
+  revalidatePath("/fleet");
+  return out;
 }

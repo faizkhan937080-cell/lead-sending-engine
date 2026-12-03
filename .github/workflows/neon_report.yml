@@ -3,9 +3,6 @@ name: neon_report
 # Manual only: print PII-free aggregate numbers from Neon (mailbox handles + status, lead status counts, last backup, row counts).
 on:
   workflow_dispatch:
-  push:
-    branches: [pr32-mailbox-remove-ui]   # temporary: removed before merge
-    paths: [.github/workflows/neon_report.yml, ops/neon_report.py]
 
 permissions:
   contents: read

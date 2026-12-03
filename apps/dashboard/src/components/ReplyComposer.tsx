@@ -3,17 +3,14 @@
 import { useState, useTransition } from "react";
 import { sendHumanReply } from "@/actions/inbox";
 import { deliveryView, type Delivery } from "@/lib/delivery";
+import { fillTemplate, firstName, REPLY_TEMPLATES } from "@/lib/reply-templates";
+import { Dropdown } from "./Dropdown";
 import { Confirm } from "./Modal";
 import { Chip, when } from "./ui";
 
-const SNIPPETS: [string, string][] = [
-  ["Share Calendar Link", "Happy to walk you through it. Here is my calendar, pick any time that suits you: [calendar link]"],
-  ["Send Quick Audit", "I put together a short audit of your site with the three fixes I would make first. Sending it over in my next message."],
-  ["Follow Up Next Week", "No rush at all. I will check back with you early next week."],
-];
-type Props = { id: number; from: string | null; to: string | null; senderName: string | null; subject: string; locked: boolean; delivery: Delivery; onSent: (code: string) => void };
+type Props = { id: number; from: string | null; to: string | null; senderName: string | null; subject: string; locked: boolean; delivery: Delivery; onSent: (code: string) => void; demo?: boolean; onDemo?: (m: { subject: string; body: string; cc: string; bcc: string }) => void };
 
-export function ReplyComposer({ id, from, to, senderName, subject: first, locked, delivery, onSent }: Props) {
+export function ReplyComposer({ id, from, to, senderName, subject: first, locked, delivery, onSent, demo, onDemo }: Props) {
   const [subject, setSubject] = useState(first);
   const [body, setBody] = useState("");
   const [cc, setCc] = useState(""), [bcc, setBcc] = useState("");
@@ -21,8 +18,9 @@ export function ReplyComposer({ id, from, to, senderName, subject: first, locked
   const [note, setNote] = useState("");
   const [busy, start] = useTransition();
   const view = deliveryView(delivery);
-  const text = sig && senderName ? `${body.trim()}\n\n${senderName}` : body.trim();
+  const text = sig && senderName ? `${body.trim()}\n\nBest,\n${firstName(senderName)}` : body.trim();
   const send = () => start(async () => {
+    if (demo) { onDemo?.({ subject, body: text, cc, bcc }); setAsk(false); setBody(""); setNote("Demo only. Nothing was sent"); return; }
     const r = await sendHumanReply(id, { body: text, subject, cc, bcc });
     setAsk(false); setNote(r.code === "QUEUED" ? (r.woke ? "Queued. The worker was started now." : "Queued. It goes out on the next scheduled worker run.") : r.code.replaceAll("_", " ").toLowerCase());
     if (r.code === "QUEUED") setBody("");
@@ -39,8 +37,8 @@ export function ReplyComposer({ id, from, to, senderName, subject: first, locked
         <input className="field" value={bcc} onChange={(e) => setBcc(e.target.value)} placeholder="BCC (comma separated)" aria-label="BCC" /></div>}
       <input className="field w-full" value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} aria-label="Subject" />
       <textarea className="field min-h-[180px] w-full" maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} aria-label="Reply text" placeholder="Type your reply" />
-      <div className="flex flex-wrap gap-1.5">{SNIPPETS.map(([label, s]) => <button key={label} className="btn-ghost min-h-[32px] px-2 text-xs" onClick={() => setBody((b) => (b ? `${b}\n${s}` : s))}>{label}</button>)}</div>
-      <label className="flex items-center gap-2 text-xs text-mute"><input type="checkbox" checked={sig} onChange={(e) => setSig(e.target.checked)} />Add signature{senderName ? `: ${senderName}` : ""}</label>
+      <Dropdown align="left" label="Reply Templates" items={REPLY_TEMPLATES.map((t) => ({ label: t.label, onSelect: () => { setBody(fillTemplate(t.id, senderName)); setSig(false); } }))} />
+      <label className="flex items-center gap-2 text-xs text-mute"><input type="checkbox" checked={sig} onChange={(e) => setSig(e.target.checked)} />Add sign-off{senderName ? `: Best, ${firstName(senderName)}` : ""}</label>
       {sig && senderName && <p className="whitespace-pre-wrap rounded-lg bg-white/60 p-2 text-xs text-mute">{text.slice(-200)}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <button className="btn-primary" disabled={!body.trim() || busy} onClick={() => setAsk(true)}>Send Reply</button>

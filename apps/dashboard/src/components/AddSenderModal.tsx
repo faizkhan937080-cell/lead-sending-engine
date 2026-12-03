@@ -10,8 +10,11 @@ const WORDS: Record<string, string> = {
   BAD_EMAIL: "Enter a valid email.", BAD_PROVIDER: "Pick a provider.", BAD_POOL: "Pick a region.", BAD_PASSWORD: "Enter the app password.", ALREADY_EXISTS: "This mailbox is already added.",
 };
 
-export function AddSenderModal() {
-  const [open, setOpen] = useState(false);
+export function AddSenderModal({ open: ext, onOpenChange }: { open?: boolean; onOpenChange?: (v: boolean) => void } = {}) {
+  const [own, setOwn] = useState(false);
+  const controlled = ext !== undefined;
+  const open = controlled ? ext : own;
+  const setOpen = (v: boolean) => (controlled ? onOpenChange?.(v) : setOwn(v));
   const [msg, setMsg] = useState("");
   const [busy, start] = useTransition();
   const submit = (f: FormData) => start(async () => {
@@ -21,7 +24,7 @@ export function AddSenderModal() {
   });
   return (
     <>
-      <button className="btn-primary" onClick={() => { setMsg(""); setOpen(true); }}>Add New Sender</button>
+      {!controlled && <button className="btn-primary" onClick={() => { setMsg(""); setOpen(true); }}>Add New Sender</button>}
       <Modal open={open} title="Add New Sender" onClose={() => setOpen(false)}>
         <form action={submit} className="space-y-3" autoComplete="off">
           <input className="field" name="email" type="email" placeholder="Mailbox email" required />

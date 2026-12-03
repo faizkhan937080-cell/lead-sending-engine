@@ -12,8 +12,8 @@ TABLES = ("copy_angles", "copy_templates", "ml_outreach_outcomes", "ml_deliverab
 def main():
     conn = connect()
     set_tenant_context(conn, TENANT)
-    out = ["== mailboxes (handle, status, warmup_day, removed-password-wiped)"]
-    for h, st, d, wiped in conn.execute("SELECT split_part(email, '@', 1), status, warmup_day, sender_credentials_enc NOT LIKE 'gAAAAA%' "
+    out = ["== mailboxes (handle, status, warmup_day, password-wiped)"]
+    for h, st, d, wiped in conn.execute("SELECT split_part(split_part(email, '@', 1), '.', 1), status, warmup_day, sender_credentials_enc = 'gAAAAA-removed-mailbox' "
                                         "FROM sender_accounts ORDER BY id"):
         out.append(f"{h} {st} day={d} wiped={wiped}")
     out.append("== leads by status")
