@@ -25,7 +25,7 @@ def address_lines(env=None):
     return tuple(parts[:2]) if len(parts) >= 2 else DEFAULT_ADDRESS
 
 
-def footer_template(rng, env=None):
+def footer_template(rng, env=None, opt_outs=None):
     """Spintax footer: one random opt-out line, a blank line, then the 2-line address."""
     line1, line2 = address_lines(env)
-    return f"{rng.choice(OPT_OUTS)}\n\n{line1}\n{line2}"
+    return f"{rng.choice(opt_outs or OPT_OUTS)}\n\n{line1}\n{line2}"

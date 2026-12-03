@@ -25,7 +25,8 @@ from engine.session import session
 from ops import ntfy_client
 
 TABLES = ("leads", "outreach_messages", "approval_queue", "suppression_list", "copy_brain_stats",
-          "sender_accounts", "system_config", "dashboard_daily_rollups", "admin_audit_log", "company_locks")
+          "sender_accounts", "system_config", "dashboard_daily_rollups", "admin_audit_log", "company_locks",
+          "copy_angles", "copy_templates")
 EXCLUDE = {}
 ARCHIVE_DAYS, SIZE_ALERT_BYTES, PREFIX = 90, 750 * 1024 * 1024, "lse-backup-"
 log = get_logger("db.backup")

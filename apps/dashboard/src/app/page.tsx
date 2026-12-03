@@ -2,7 +2,11 @@
 import { Bars } from "@/components/Bars";
 import { BackupStatus } from "@/components/BackupStatus";
 import { AngleBoard } from "@/components/AngleBoard";
-import { Diagnostics } from "@/components/Diagnostics";
+import { ActivityFeed } from "@/components/ActivityFeed";
+import { FleetSummary } from "@/components/FleetSummary";
+import { FunnelCard } from "@/components/FunnelCard";
+import { HealthChecks } from "@/components/HealthChecks";
+import { MasterBar } from "@/components/MasterBar";
 import { KillSwitch } from "@/components/KillSwitch";
 import { KpiStrip } from "@/components/KpiStrip";
 import { OpsFeed } from "@/components/OpsFeed";
@@ -13,17 +17,25 @@ import { currentActor } from "@/lib/auth/current";
 import { loadBackups } from "@/lib/queries/backup";
 import { loadAnalytics } from "@/lib/queries/analytics";
 import { loadOps } from "@/lib/queries/ops";
+import { loadCommand } from "@/lib/queries/command";
 import { loadOverview } from "@/lib/queries/overview";
+import { ntfyTarget } from "@/lib/ntfy";
 
 export default async function CommandCenter() {
   const { tenant } = await currentActor();
-  const [o, a, ops, backups] = await Promise.all([loadOverview(tenant), loadAnalytics(tenant), loadOps(tenant), loadBackups(tenant)]);
+  const [o, a, ops, backups, cc] = await Promise.all([loadOverview(tenant), loadAnalytics(tenant), loadOps(tenant), loadBackups(tenant), loadCommand(tenant)]);
   const m = o.metrics;
   const cap = ((m.mailboxes ?? []) as { daily_cap: number }[]).reduce((a, b) => a + (b.daily_cap || 0), 0);
   const eta = m.eta_completion_ist ? String(m.eta_completion_ist) : "n/a";
   return (
     <Page title="Command Center" sub={`Numbers as of ${when(o.rolledUpAt)}. Press Refresh to reload.`}>
-      <Diagnostics checks={o.checks} />
+      <MasterBar flags={o.flags} ntfy={ntfyTarget() !== null} backups={backups} />
+      <FunnelCard funnel={cc.funnel} today={cc.sends.today} all={cc.sends.all} capacityPct={cc.fleet.capacityPct} />
+      <HealthChecks checks={o.checks} checkedAt={cc.checkedAt} />
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Card title="Fleet health summary"><FleetSummary f={cc.fleet} /></Card>
+        <Card title="Live activity (last 20)"><ActivityFeed feed={cc.feed} /></Card>
+      </div>
       <KpiStrip k={a.kpi} />
       <div className="grid gap-3 sm:grid-cols-3">
         <Card title="Sending"><KillSwitch enabled={Boolean(o.flags.GLOBAL_SEND_ENABLED)} />
