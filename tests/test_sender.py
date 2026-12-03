@@ -25,7 +25,7 @@ def test_sends_plain_text_and_records_everything(box):
 def test_dry_run_sends_and_writes_nothing(pg):
     flags(pg, dry="true")
     sid = add_sender(pg, "faiz@gmail.com", key=KEY, daily_limit=15)
-    leads(pg, 3)
+    leads(pg, 3, status="NEW")
     out, smtp = go(pg, sid)
     assert out == {"would_send": 3} and smtp.messages == []
     assert rows(pg) == [] and pg.execute("SELECT count(*) FROM company_locks").fetchone()[0] == 0
@@ -35,7 +35,7 @@ def test_dry_run_sends_and_writes_nothing(pg):
 def test_approval_mode_only_sends_approved_leads(pg):
     flags(pg, approval="true")
     sid = add_sender(pg, "faiz@gmail.com", key=KEY, daily_limit=15)
-    ids = leads(pg, 3)
+    ids = leads(pg, 3, status="NEW")
     assert go(pg, sid)[0] == {}
     assert selector.approve_leads(pg, "agency_self", ids[:2]) == 2
     out, smtp = go(pg, sid)
@@ -47,7 +47,7 @@ def test_priority_p1_leads_go_first(box):
     for i, score in enumerate((50, 90, 70, 85), 1):
         add_lead(pg, f"p{i}@co{i}.example", full_name=f"Person Number{i}", company_name=f"Co{i}",
                  company_domain=f"co{i}.example", country_iso2="US", state_or_city="NY", lead_score=score,
-                 status="NEW", audit_fact="[SpeedMs=2400]")
+                 status="APPROVED", audit_fact="[SpeedMs=2400]")
     _, smtp = go(pg, sid)
     assert [m["To"] for m in smtp.messages] == ["p2@co2.example", "p4@co4.example", "p3@co3.example", "p1@co1.example"]
 
@@ -81,7 +81,7 @@ def test_kill_switch_off_from_the_start_sends_nothing(pg):
 def test_kill_switch_is_checked_before_every_send(box, monkeypatch):
     pg, sid = box
     leads(pg, 3)
-    from engine import sender as module
+    from engine import double_lock as module
     checks = []
     real = module.is_global_send_enabled
     monkeypatch.setattr(module, "is_global_send_enabled", lambda c: (checks.append(1), real(c))[1])

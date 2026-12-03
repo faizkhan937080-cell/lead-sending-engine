@@ -45,8 +45,8 @@ def add_sender(conn, key, email, status="ACTIVE", day=0):
     token = vault.encrypt("app-password", key=key)
     return conn.execute(
         "INSERT INTO sender_accounts (email, display_name, provider, auth_type, sender_credentials_enc, "
-        "geo_pool, auto_saves_sent, status, daily_limit, warmup_day) VALUES (%s, 'Smoke Sender', 'gmail', "
-        "'APP_PASSWORD', %s, 'US', TRUE, %s, 15, %s) RETURNING id", (email, token, status, day)).fetchone()[0]
+        "geo_pool, auto_saves_sent, status, daily_limit, warmup_day, verified_placement_pass) VALUES (%s, 'Smoke Sender', 'gmail', "
+        "'APP_PASSWORD', %s, 'US', TRUE, %s, 15, %s, TRUE) RETURNING id", (email, token, status, day)).fetchone()[0]
 
 
 def run_checks(conn):
@@ -57,6 +57,7 @@ def run_checks(conn):
     sender_id = add_sender(conn, key, "smoke.sender@gmail.com")
     sheet = fakes.FakeSheet({"Hot_Leads_Ready": [HEADERS, row(1), row(2), row(3), row(4, "Canada")]})
     out = run_sync(connect_fn, sheet, "SMOKE", "Hot_Leads_Ready", resolver=fakes.FakeResolver())
+    conn.execute("UPDATE leads SET status = 'APPROVED' WHERE status = 'NEW'")   # the owner approval (PR #25 lock)
     results.append(("sync imported 4, 1 held by country rule", out.get("inserted") == 4 and out.get("held") == 1))
 
     def halt_after_first(count):                       # flip the kill-switch mid-batch

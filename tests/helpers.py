@@ -97,6 +97,8 @@ def add_sender(conn, email, status="ACTIVE", tenant="agency_self", key=None, geo
         "INSERT INTO sender_accounts (tenant_id, email, display_name, provider, auth_type,"
         " sender_credentials_enc, geo_pool, status) VALUES (%s, %s, 'Faiz Khan', 'gmail', 'APP_PASSWORD',"
         " %s, %s, %s) RETURNING id", (tenant, email, token, geo_pool, status)).fetchone()[0]
+    if status == "ACTIVE":                      # PR #25: an ACTIVE test mailbox is verified unless a test says otherwise
+        cols.setdefault("verified_placement_pass", True)
     for name, value in cols.items():
         conn.execute(f"UPDATE sender_accounts SET {name} = %s WHERE id = %s", (value, sid))
     return sid

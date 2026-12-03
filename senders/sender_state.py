@@ -11,7 +11,8 @@ from safety.safety_guard import clamp_daily_limit
 from senders.auth_adapter import THROTTLE_HOURS
 
 _COLS = ("id, tenant_id, email, display_name, provider, auth_type, sender_credentials_enc, geo_pool, "
-         "auto_saves_sent, status, daily_limit, daily_sent_utc, counted_utc_date, warmup_day")
+         "auto_saves_sent, status, daily_limit, daily_sent_utc, counted_utc_date, warmup_day, "
+         "verified_placement_pass")
 
 
 def load_sender(conn, sender_id):

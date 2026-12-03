@@ -16,9 +16,10 @@ def flags(pg, dry="false", approval="false", send="true"):
 
 
 def leads(pg, n, score=70, **cols):
+    status = cols.pop("status", "APPROVED")          # PR #25: a first cold email needs an APPROVED lead
     return [add_lead(pg, f"p{i}@co{i}.example", full_name=f"Person Number{i}", company_name=f"Co{i}",
                      company_domain=f"co{i}.example", country_iso2="US", state_or_city="NY", lead_score=score,
-                     status="NEW", audit_fact="[SpeedMs=2400]", **cols) for i in range(1, n + 1)]
+                     status=status, audit_fact="[SpeedMs=2400]", **cols) for i in range(1, n + 1)]
 
 
 def go(pg, sid, smtp=None, **kw):

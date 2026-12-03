@@ -76,8 +76,9 @@ def warm_round(conn, send_fn, now, rng=None, env=None, tenant_id=None):
             day = sender["warmup_day"] + 1
             status = "ACTIVE" if graduation.passes(conn, sender["id"], day) else "WARMUP"
             done["graduated"] += status == "ACTIVE"
-            conn.execute("UPDATE sender_accounts SET warmup_day = %s, status = %s, updated_at = now() "
-                         "WHERE id = %s", (day, status, sender["id"]))
+            conn.execute("UPDATE sender_accounts SET warmup_day = %s, status = %s, "
+                         "verified_placement_pass = (%s = 'ACTIVE'), updated_at = now() WHERE id = %s",
+                         (day, status, status, sender["id"]))
         conn.execute("UPDATE sender_accounts SET last_warmup_utc_date = %s WHERE id = %s",
                      (today, sender["id"]))
     return done
