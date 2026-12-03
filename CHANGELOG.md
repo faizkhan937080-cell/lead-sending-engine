@@ -104,3 +104,7 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 ## Brain update - 2026-12-03 - Live state refreshed (docs only: mailboxes, flags, PR numbers)
 
 ## Brain guide - 2026-12-03 - BRAIN_GUIDE.md added (docs only: how to update the brain, how to start a new chat)
+
+## PR #21 - 2026-12-03 - Different text for every warm-up email
+- Added: engine/warmup_text.py (20 subjects, 6 greetings with the peer's first name, openers/middles/closers/sign-offs drawn at random, exact repeats rejected within a round) and tests/test_warmup_text.py.
+- Changed: engine/warmup.py uses it (the two fixed bodies and 4 subjects are gone). safety/, copy_engine/ and workflows untouched.

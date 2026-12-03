@@ -12,21 +12,12 @@ import random
 from datetime import timezone
 
 from copy_engine.mime_builder import build_message, new_message_id
-from engine import seed_test
+from engine import seed_test, warmup_text
 from senders.sender_state import load_sender
 
 MIN_DAYS, MAX_DAYS = 14, 21
 ALWAYS_ON_PER_DAY = 2
 TOKEN_HEADER = "X-Warmup-Token"
-SUBJECTS = ("notes from today", "quick update", "{checking in|following up}", "{this week|next week}")
-BODIES = (
-    "Hi,\n\n{Thanks for the update earlier|Appreciate the quick reply}. I read through it and "
-    "{it all makes sense|the plan looks fine to me}. Let me know {if anything changes|when you have a "
-    "minute} and we can pick it up from there.\n\nThanks",
-    "Hello,\n\n{Just confirming|Quick note to confirm} that I received the {file|details} you sent. "
-    "{No changes needed|Everything looks right} from my side, so we can {go ahead|keep going} whenever "
-    "you are ready.\n\nBest",
-)
 
 
 def _key(env=None):
@@ -68,18 +59,16 @@ def peers_for(senders):
     return pairs
 
 
-def build_warm_message(sender, peer, rng, env=None):
-    from copy_engine.spintax import render
+def build_warm_message(sender, peer, rng, env=None, used=None):
     mid = new_message_id(sender["email"])
-    subject, body = render(rng.choice(SUBJECTS), {}, rng.random()), render(rng.choice(BODIES), {}, rng.random())
-    return build_message(sender["email"], sender["display_name"], peer["email"], subject,
-                         f"{body}\n{(sender['display_name'] or '').split(' ')[0]}", mid,
+    subject, body = warmup_text.compose(rng, sender["display_name"], peer["display_name"], used)
+    return build_message(sender["email"], sender["display_name"], peer["email"], subject, body, mid,
                          extra_headers={TOKEN_HEADER: warmup_token(mid, env)})
 
 
 def warm_round(conn, send_fn, now, rng=None, env=None, tenant_id=None):
     """One day of warm-up for every WARMUP/INCUBATION/ACTIVE sender; returns counts."""
-    rng, done = rng or random.Random(), {"sent": 0, "graduated": 0}
+    rng, done, used = rng or random.Random(), {"sent": 0, "graduated": 0}, set()
     today = now.astimezone(timezone.utc).date()
     rows = conn.execute(
         "SELECT id FROM sender_accounts WHERE status IN ('INCUBATION', 'WARMUP', 'ACTIVE') "
@@ -89,7 +78,7 @@ def warm_round(conn, send_fn, now, rng=None, env=None, tenant_id=None):
     for sender, peer in peers_for(senders):
         warming = sender["status"] != "ACTIVE"
         for _ in range(daily_volume(sender["warmup_day"]) if warming else ALWAYS_ON_PER_DAY):
-            send_fn(sender, build_warm_message(sender, peer, rng, env))
+            send_fn(sender, build_warm_message(sender, peer, rng, env, used))
             done["sent"] += 1
         if warming:
             day = sender["warmup_day"] + 1
