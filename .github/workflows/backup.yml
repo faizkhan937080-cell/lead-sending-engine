@@ -27,6 +27,7 @@ jobs:
       GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
       BACKUPS_FOLDER_ID: ${{ secrets.BACKUPS_FOLDER_ID }}
       NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      NTFY_TOPIC_URL: ${{ secrets.NTFY_TOPIC_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -5,7 +5,7 @@ import type { Tx } from "../db/tx";
 import { enqueue } from "./commands";
 import type { Outcome } from "./outcome";
 
-export const TAGS = ["HOT", "PRICING", "AUDIT", "FOLLOW_UP", "LATER"] as const;
+export const TAGS = ["HOT", "PRICING", "AUDIT", "FOLLOW_UP", "LATER", "NOT_INTERESTED"] as const;
 export const SNOOZE_DAYS = [30, 60, 90] as const;
 const MAX_BULK = 50;
 const ids = (list: number[]): number[] => [...new Set(list.filter((n) => Number.isInteger(n) && n > 0))].slice(0, MAX_BULK);
@@ -57,3 +57,21 @@ export async function snoozeItem(c: Tx, id: number, days: number): Promise<Outco
 }
 
 export const shaOf = (email: string): string => createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
+
+export const MAX_REPLY = 2000;
+
+/** Human reply: validate, then queue SEND_REPLY. The worker holds the mailbox login, threads the mail and locks the lead. */
+export async function sendReply(c: Tx, actor: Actor, id: number, body: string): Promise<Outcome> {
+  const text = body.trim();
+  if (!text) return { code: "EMPTY_BODY" };
+  if (text.length > MAX_REPLY) return { code: "TOO_LONG" };
+  const row = await c.query("SELECT 1 FROM approval_queue WHERE id = $1 AND lead_id IS NOT NULL AND sender_id IS NOT NULL", [id]);
+  if (!row.rows.length) return { code: "NOT_FOUND" };
+  const flag = await c.query("SELECT value FROM system_config WHERE key = 'GLOBAL_SEND_ENABLED'");
+  if (flag.rows[0]?.value !== "true") return { code: "SENDING_DISABLED" };
+  const key = createHash("sha256").update(`reply:${id}:${text}`).digest("hex").slice(0, 32);
+  const actionUuid = `${key.slice(0, 8)}-${key.slice(8, 12)}-${key.slice(12, 16)}-${key.slice(16, 20)}-${key.slice(20, 32)}`;
+  const code = await enqueue(c, actor, "SEND_REPLY", actionUuid, { approval_id: id, body: text });
+  await c.query("UPDATE approval_queue SET read_at_utc = coalesce(read_at_utc, now()) WHERE id = $1", [id]);
+  return { code, meta: { approval: id } };
+}

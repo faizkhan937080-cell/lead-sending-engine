@@ -16,7 +16,7 @@ from engine.session import session
 from inbox import approval_loop, drafts, pipeline
 from inbox.collect import collect
 from inbox.imap_fetch import ImapBox
-from ops import event_bus, ntfy_client, rollup_and_mirror
+from ops import event_bus, ntfy_client, ntfy_notifier, rollup_and_mirror
 from psycopg.types.json import Jsonb
 from senders import sender_state
 
@@ -96,7 +96,7 @@ def watch_sender(connect_fn, sender_id, tenant_id="agency_self", *, imap_factory
             if uid:
                 conn.execute("UPDATE approval_queue SET gmail_draft_uid = %s WHERE id = %s", (uid, qid))
     for text, priority in ctx.alerts:
-        notifier("Reply to review", text, priority, env=env)
+        notifier("Reply to review", text, priority, env=env, click=ntfy_notifier.INBOX_URL)
     if overdue:
         notifier("Approvals overdue", f"{overdue} reply approval(s) are past the 30 minute SLA.", 5, env=env)
     event_bus.publish("inbound_processed", processed=sum(counts.values()))

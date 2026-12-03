@@ -24,6 +24,7 @@ jobs:
       FERNET_MASTER_KEY: ${{ secrets.FERNET_MASTER_KEY }}
       WARMUP_HMAC_KEY: ${{ secrets.WARMUP_HMAC_KEY }}
       NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      NTFY_TOPIC_URL: ${{ secrets.NTFY_TOPIC_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

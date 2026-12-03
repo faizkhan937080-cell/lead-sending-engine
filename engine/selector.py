@@ -5,9 +5,9 @@ With APPROVAL_MODE on, first emails go only to leads the owner marked APPROVED.
 Follow-ups always use the same mailbox as touch 1 (needed for threading).
 """
 from copy_engine import subseq
-from sync.statuses import APPROVED, CONTACTED, DNC, INVALID, NEW, SOFT_EXHAUSTED, UNSUBSCRIBED
+from sync.statuses import APPROVED, CONTACTED, DNC, HUMAN_HANDOFF, INVALID, NEW, SOFT_EXHAUSTED, UNSUBSCRIBED
 
-NEVER_MAIL = (UNSUBSCRIBED, DNC, INVALID, SOFT_EXHAUSTED, "BOUNCED")
+NEVER_MAIL = (UNSUBSCRIBED, DNC, INVALID, SOFT_EXHAUSTED, "BOUNCED", HUMAN_HANDOFF)
 
 LEAD_COLS = ("id", "email_lower", "full_name", "company_name", "company_domain", "industry_tag",
              "country_iso2", "state_or_city", "audit_fact", "signal_category", "evidence_snippet",

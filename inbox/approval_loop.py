@@ -30,7 +30,7 @@ def opt_out(conn, tenant_id, lead_id, lead_email, from_addr):
     return "OPT_OUT"
 
 
-def queue_reply(conn, tenant_id, sender, lead_id, intent, inbound, now, first_name="", slot_zone=None):
+def queue_reply(conn, tenant_id, sender, lead_id, intent, inbound, now, first_name="", slot_zone=None, who=""):
     """Insert one PENDING item; returns (queue_id, action_uuid, draft_body, alert)."""
     body = drafts.build_body(intent, first_name, sender["display_name"], slot_zone, now)
     row = conn.execute(
@@ -39,7 +39,8 @@ def queue_reply(conn, tenant_id, sender, lead_id, intent, inbound, now, first_na
         "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'PENDING') RETURNING id, action_uuid",
         (tenant_id, lead_id, sender["id"], inbound.message_id, inbound.from_addr,
          inbound.visible_reply[:TEXT_CAP], inbound.full_body[:TEXT_CAP], intent, body, now + SLA)).fetchone()
-    alert = (f"{ALERT.get(intent, 'Reply')} waiting. Approve within 30 min.", 3 if intent == "UNCERTAIN" else 5)
+    label = f"{ALERT.get(intent, 'Reply')} from {who}" if who else ALERT.get(intent, "Reply")
+    alert = (f"{label} waiting. Reply within 30 min.", 3 if intent == "UNCERTAIN" else 5)
     return row[0], str(row[1]), body, alert
 
 

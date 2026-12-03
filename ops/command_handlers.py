@@ -9,12 +9,17 @@ from db import erase_lead
 from db.connection import connect, set_tenant_context
 from inbox.approve_send import approve_and_send
 from ops.sender_command import set_sender
+from ops.reply_command import send_reply
 from ops.suppression_command import add_rule
 
 
 def approve_send(tenant_id, payload, env, connect_fn):
     return approve_and_send(connect_fn, tenant_id, payload["action_uuid"], payload["expected_msg_id"],
                             key=env.get("FERNET_MASTER_KEY"))
+
+
+def human_reply(tenant_id, payload, env, connect_fn):
+    return send_reply(connect_fn, tenant_id, payload, env.get("FERNET_MASTER_KEY"))
 
 
 def reverse_dnc(tenant_id, payload, env, connect_fn):
@@ -43,7 +48,8 @@ def erase(tenant_id, payload, env, connect_fn):
 
 
 HANDLERS = {"APPROVE_SEND": approve_send, "REVERSE_DNC": reverse_dnc, "SYNC_NOW": sync_now,
-            "ERASE_LEAD": erase, "ADD_SUPPRESSION": add_rule, "SET_SENDER": set_sender}
+            "ERASE_LEAD": erase, "ADD_SUPPRESSION": add_rule, "SET_SENDER": set_sender,
+            "SEND_REPLY": human_reply}
 
 
 def run_one(command, tenant_id, payload, env=None, connect_fn=connect):
