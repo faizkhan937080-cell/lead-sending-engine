@@ -9,6 +9,7 @@ import os
 import time
 from collections import Counter
 
+from analytics import ml_capture
 from core.logger import fail, get_logger
 from db.connection import connect
 from engine import sender
@@ -56,6 +57,7 @@ def main(env=None, connect_fn=connect):
     except Exception as exc:
         fail("ops.sender_run", exc)
         return 1
+    ml_capture.safe_sweep(connect_fn, env.get("TENANT_ID", "agency_self"), env)
     log.info("sender run done", **totals)
     return 0
 

@@ -10,6 +10,7 @@ import sys
 from collections import Counter
 from datetime import datetime, timezone
 
+from analytics import ml_capture
 from core.logger import fail, get_logger
 from db.connection import connect
 from engine.session import session
@@ -122,6 +123,7 @@ def main(env=None, connect_fn=connect, **kw):
         return 1
     finally:
         event_bus.unsubscribe(rollup_and_mirror.EVENT, handler)
+    ml_capture.safe_sweep(connect_fn, tenant, env)
     return 0
 
 

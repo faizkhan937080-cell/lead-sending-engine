@@ -15,13 +15,13 @@ export function ReplyComposer({ id, from, to, senderName, subject: first, locked
   const [body, setBody] = useState("");
   const [cc, setCc] = useState(""), [bcc, setBcc] = useState("");
   const [sig, setSig] = useState(true), [more, setMore] = useState(false), [ask, setAsk] = useState(false);
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(""), [tpl, setTpl] = useState(""), [filled, setFilled] = useState("");
   const [busy, start] = useTransition();
   const view = deliveryView(delivery);
   const text = sig && senderName ? `${body.trim()}\n\nBest,\n${firstName(senderName)}` : body.trim();
   const send = () => start(async () => {
     if (demo) { onDemo?.({ subject, body: text, cc, bcc }); setAsk(false); setBody(""); setNote("Demo only. Nothing was sent"); return; }
-    const r = await sendHumanReply(id, { body: text, subject, cc, bcc });
+    const r = await sendHumanReply(id, { body: text, subject, cc, bcc }, { template: tpl || "none", edited: !!tpl && body !== filled });
     setAsk(false); setNote(r.code === "QUEUED" ? (r.woke ? "Queued. The worker was started now." : "Queued. It goes out on the next scheduled worker run.") : r.code.replaceAll("_", " ").toLowerCase());
     if (r.code === "QUEUED") setBody("");
     onSent(r.code);
@@ -37,7 +37,7 @@ export function ReplyComposer({ id, from, to, senderName, subject: first, locked
         <input className="field" value={bcc} onChange={(e) => setBcc(e.target.value)} placeholder="BCC (comma separated)" aria-label="BCC" /></div>}
       <input className="field w-full" value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} aria-label="Subject" />
       <textarea className="field min-h-[180px] w-full" maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} aria-label="Reply text" placeholder="Type your reply" />
-      <Dropdown align="left" label="Reply Templates" items={REPLY_TEMPLATES.map((t) => ({ label: t.label, onSelect: () => { setBody(fillTemplate(t.id, senderName)); setSig(false); } }))} />
+      <Dropdown align="left" label="Reply Templates" items={REPLY_TEMPLATES.map((t) => ({ label: t.label, onSelect: () => { const f = fillTemplate(t.id, senderName); setBody(f); setFilled(f); setTpl(t.id); setSig(false); } }))} />
       <label className="flex items-center gap-2 text-xs text-mute"><input type="checkbox" checked={sig} onChange={(e) => setSig(e.target.checked)} />Add sign-off{senderName ? `: Best, ${firstName(senderName)}` : ""}</label>
       {sig && senderName && <p className="whitespace-pre-wrap rounded-lg bg-white/60 p-2 text-xs text-mute">{text.slice(-200)}</p>}
       <div className="flex flex-wrap items-center gap-2">
