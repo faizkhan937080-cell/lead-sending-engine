@@ -1,6 +1,6 @@
 """Warm-up (L9, X14). One job: private peer warm-up + always-on 1:1 warm-up between OUR mailboxes.
 
-New senders spend 14-21 days exchanging short natural emails with other senders in the same
+New senders spend at least 14 days exchanging short natural emails with other senders in the same
 geo_pool. Every warm-up email carries X-Warmup-Token = HMAC(WARMUP_HMAC_KEY, Message-ID) so our
 own inbox logic can recognise it and never treat it as a lead reply. After warm-up, ACTIVE senders
 keep a small 1:1 exchange going every day. send_fn(sender_dict, message) does the SMTP.
@@ -12,10 +12,9 @@ import random
 from datetime import timezone
 
 from copy_engine.mime_builder import build_message, new_message_id
-from engine import seed_test, warmup_text
+from engine import graduation, warmup_text
 from senders.sender_state import load_sender
 
-MIN_DAYS, MAX_DAYS = 14, 21
 ALWAYS_ON_PER_DAY = 2
 TOKEN_HEADER = "X-Warmup-Token"
 
@@ -39,13 +38,6 @@ def is_warmup_message(message_id, token, env=None):
 def daily_volume(warmup_day):
     """Peer emails to send today: starts at 2, grows by one a day, never above 20."""
     return min(2 + max(int(warmup_day), 0), 20)
-
-
-def should_graduate(warmup_day, spam_count, tests):
-    """Day 14-20: leave warm-up if recent seed tests are healthy. Day 21: always."""
-    if warmup_day >= MAX_DAYS:
-        return True
-    return warmup_day >= MIN_DAYS and (tests < 3 or spam_count / tests < 0.4)
 
 
 def peers_for(senders):
@@ -82,8 +74,7 @@ def warm_round(conn, send_fn, now, rng=None, env=None, tenant_id=None):
             done["sent"] += 1
         if warming:
             day = sender["warmup_day"] + 1
-            spam, tests = seed_test.spam_share(conn, sender["id"])
-            status = "ACTIVE" if should_graduate(day, spam, tests) else "WARMUP"
+            status = "ACTIVE" if graduation.passes(conn, sender["id"], day) else "WARMUP"
             done["graduated"] += status == "ACTIVE"
             conn.execute("UPDATE sender_accounts SET warmup_day = %s, status = %s, updated_at = now() "
                          "WHERE id = %s", (day, status, sender["id"]))
