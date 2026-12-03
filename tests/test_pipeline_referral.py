@@ -29,26 +29,26 @@ def test_sd21_ma6_cross_domain_referral_uses_full_body(pg, body, how):
 def test_ma6_referral_found_only_in_quoted_text_still_matches(pg):
     sid, _ = world(pg)
     body = quoted_reply("Can you take this one?", "Hello from Zeta Corp1 about your request.")
-    assert run(pg, sid, inbound("boss@unrelated.example", subject="hi", body=body))[0] == "REFERRAL_HOT"
+    assert run(pg, sid, inbound("boss@unrelated.example", subject="Re: hi", body=body))[0] == "REFERRAL_HOT"
 
 
 def test_referral_older_than_45_days_does_not_match(pg):
     sid, (lid,) = world(pg)
     pg.execute("UPDATE outreach_messages SET sent_at_utc = %s", (NOW.replace(month=1, day=1),))
-    assert run(pg, sid, inbound("boss@unrelated.example", subject="hi", body="about Zeta Corp1"))[0] == "UNTRACKED"
+    assert run(pg, sid, inbound("boss@unrelated.example", subject="Re: hi", body="about Zeta Corp1"))[0] == "NOT_A_LEAD"
 
 
-def test_clean_unmatched_human_goes_to_untracked_silently(pg):
+def test_clean_unmatched_human_is_dropped_and_never_saved(pg):
     sid, _ = world(pg)
     out, c = run(pg, sid, inbound("stranger@nowhere.example", subject="Hello", body="Hi, a question about pricing"))
-    assert out == "UNTRACKED" and not c.alerts and not c.drafts
-    assert pg.execute("SELECT intent_class, status FROM approval_queue").fetchone() == ("UNTRACKED", "UNTRACKED")
+    assert out == "NOT_A_LEAD" and not c.alerts and not c.drafts
+    assert one(pg, "SELECT count(*) FROM approval_queue") == 0
 
 
 def test_short_or_stoplisted_company_names_never_referral_match(pg):
     sid, _ = world(pg)
     pg.execute("UPDATE leads SET company_name = 'Group'")
-    assert run(pg, sid, inbound("a@b.example", subject="x", body="a group of friends"))[0] == "UNTRACKED"
+    assert run(pg, sid, inbound("a@b.example", subject="Re: x", body="a group of friends"))[0] == "NOT_A_LEAD"
 
 
 def test_step1_dsn_goes_first_even_from_a_known_domain(pg):

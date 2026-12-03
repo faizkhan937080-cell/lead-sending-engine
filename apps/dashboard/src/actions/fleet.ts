@@ -7,6 +7,7 @@ import { bulkAdd } from "../lib/services/bulk-mailboxes";
 import { addSenderFlow } from "../lib/services/add-sender-flow";
 import { wakeWorker } from "../lib/services/commands";
 import { queueSenderChange } from "../lib/services/sender-command";
+import { queueSenderAction } from "../lib/services/sender-lifecycle";
 import { runMutation } from "../lib/services/outcome";
 import * as senders from "../lib/services/senders";
 
@@ -27,6 +28,13 @@ export const pauseSender = async (id: number, pause: boolean) =>
 
 export async function changeSender(id: number, status: string | null, cap: number | null) {
   const out = await guarded((a) => queueSenderChange(a, Number(id), status, cap));
+  if (out.code === "QUEUED") await wakeWorker();
+  revalidatePath("/fleet");
+  return out;
+}
+
+export async function controlSender(id: number, action: string) {
+  const out = await guarded((a) => queueSenderAction(a, Number(id), action));
   if (out.code === "QUEUED") await wakeWorker();
   revalidatePath("/fleet");
   return out;

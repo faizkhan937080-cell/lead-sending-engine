@@ -1,14 +1,15 @@
 """The 4-step inbound pipeline (X13-X17, SD11, SD21, OS1, OS2, MA6). One job: one message -> one outcome.
 
 Order is fixed:  [1] bounce/DSN  ->  [2] our own warm-up / mailboxes  ->  [3] auto-responder + OOO
- ->  [3.5] promo / newsletter drop  ->  [4] 3-key thread match, else cross-domain referral, else UNTRACKED.
+ ->  [3.5] promo / automated / newsletter drop (hard, even on a lead address)  ->  [4] 3-key thread match, else a
+reply-looking cross-domain referral, else DROPPED (nothing unknown is ever saved: /inbox is leads only, PR #29).
 Intent comes from visible_reply only (OS1); referral matching uses full_body only (MA6).
 `ctx` collects work that must happen AFTER the DB session closes (alerts, Gmail drafts).
 """
 from dataclasses import dataclass, field
 
 from engine import warmup
-from inbox import approval_loop, bounce_handler, classifier, filters, matcher, ooo
+from inbox import approval_loop, bounce_handler, classifier, filters, lead_gate, matcher, ooo
 from sync import statuses
 
 ZONES = {"IN": "Asia/Kolkata"}
@@ -66,12 +67,11 @@ def process(conn, ctx, inbound):
             approval_loop.record_quiet(conn, ctx.tenant_id, ctx.sender["id"], thread["lead_id"], "OOO", inbound, "INFO")
             return "OOO_RESCHEDULED"
         return "AUTO_IGNORED"
-    if thread is None and filters.is_promo(inbound):                         # [3.5]
+    if lead_gate.is_blocked(inbound) or (thread is None and filters.is_promo(inbound)):    # [3.5]
         return "PROMO_DROPPED"
     if thread:                                                               # [4] thread keys
         return _reply(conn, ctx, thread["lead_id"], classifier.classify(inbound.visible_reply), inbound)
-    referral = matcher.match_referral(conn, ctx.tenant_id, inbound, ctx.now)
+    referral = lead_gate.looks_like_reply(inbound) and matcher.match_referral(conn, ctx.tenant_id, inbound, ctx.now)
     if referral:
         return _reply(conn, ctx, referral["lead_id"], "REFERRAL_HOT", inbound)
-    approval_loop.record_quiet(conn, ctx.tenant_id, ctx.sender["id"], None, "UNTRACKED", inbound, "UNTRACKED")
-    return "UNTRACKED"
+    return "NOT_A_LEAD"

@@ -7,7 +7,7 @@ export const SAFE_COLUMNS =
 
 export async function loadFleet(tenant: string) {
   return withTenant(tenant, async (c) => {
-    const senders = (await c.query(`SELECT ${SAFE_COLUMNS} FROM sender_accounts ORDER BY id LIMIT 50`)).rows;
+    const senders = (await c.query(`SELECT ${SAFE_COLUMNS} FROM sender_accounts WHERE status <> 'REMOVED' ORDER BY id LIMIT 50`)).rows;
     const placement = (await c.query(
       "SELECT sender_id, tested_at_utc::date AS day, round(100.0 * count(*) FILTER (WHERE placement = 'PRIMARY') / count(*), 1)::float AS inbox_pct " +
         "FROM seed_placement_logs WHERE tested_at_utc > now() - interval '14 days' GROUP BY 1, 2 ORDER BY 2")).rows;
