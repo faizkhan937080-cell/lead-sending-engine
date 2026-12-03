@@ -6,7 +6,7 @@ import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
 export const SCREENS = [
   ["/", "Command Center"], ["/inbox", "Replies"], ["/fleet", "Mailboxes"],
-  ["/copy", "Copy Brain"], ["/crm", "Pipeline"], ["/records", "Records"],
+  ["/copy", "Copy Studio"], ["/crm", "Pipeline"], ["/records", "Records"],
 ] as const;
 
 export function TopNav({ tenant, options }: { tenant: string; options: string[] }) {
