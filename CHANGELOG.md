@@ -101,3 +101,4 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 - Added: ops/import_senders_cloud.py + manual workflow import_senders.yml (secret BULK_SENDERS_CSV). Upserts WARMUP, cap clamped by safety_guard, audit BULK_IMPORT_SENDER with no address in the log or audit row.
 - No existing workflow, safety/, copy_engine/, IMAP watcher, CLAUDE.md or check_pr_rules.py touched.
 
+## Brain update - 2026-12-03 - Live state refreshed (docs only: mailboxes, flags, PR numbers)

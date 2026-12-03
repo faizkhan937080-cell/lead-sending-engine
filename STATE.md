@@ -62,12 +62,12 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
 - Earlier: package is copy_engine/ (not copy/); case_studies.json is git-ignored; SHEET_CLAUDE needs pre-written copy.
 - PR #6-#10 (details in CHANGELOG): `migrate` workflow (manual run, prints table count); Vercel build fixes ("@/" alias, build packages as dependencies); optional owner password login (scrypt hash + 12h cookie); login styling.
 
-## Live state - 2026-12-02 (read this first; no secret values are recorded anywhere in this file)
-- Repo: PRs #1-#17 (GitHub numbers differ: #7 = PR #11, #8 = PR #12). Migrations 001-007 applied on Neon (20 tables; 007 applied 2026-12-02 22:37 UTC, 0 errors). Vercel deployed PR #14 (commit 224b14e). Branch protection on main requires the `gate` check; admins are not enforced (a direct admin push to main is possible).
+## Live state - 2026-12-03 22:30 IST (read this first; no secret values are recorded anywhere in this file)
+- Repo: PRs #1-#20 merged (GitHub numbers differ: PR #19 = GH #15, PR #20 = GH #16). Migrations 001-008 applied on Neon. Vercel deployed PR #14 (commit 224b14e). Branch protection on main requires the `gate` check; admins are not enforced (a direct admin push to main is possible).
 - Dashboard: https://send.itcodlab.com (Vercel project lead-sending-engine-dashboard). Owner password login works. GITHUB_REPO and GITHUB_DISPATCH_TOKEN are set in Vercel (Production).
-- Mailbox: one test sender added through the dashboard (a Gmail, status INCUBATION, today's cap 0). Sending is not live.
+- Mailboxes (2026-12-03): 5 in WARMUP, US, cap 5 (tanu, joni, shobhit, sameer, yashvi @itcodlab.com@gmail.com), added through the dashboard Bulk Add box; sender_1 (faiz2000khan111) is STANDBY. Warm-up round ran once (all 5 at warmup_day 1, 0 auth-paused).
 - Mirror sheet "Lead Sending Mirror": configured, last export seen 2026-11-30. The sheet id stays in the SENDING_MIRROR_SHEET_ID secret.
-- Safety locks: DRY_RUN=true, GLOBAL_SEND_ENABLED=false (dashboard shows OFF; only the owner can turn it on, in Neon).
+- Safety locks: APPROVAL_MODE=true, 0 leads APPROVED (84 NEW), so no cold email can go. Owner set GLOBAL_SEND_ENABLED=true + DRY_RUN=false in Neon on 2026-12-03 for peer warm-up only (recovery_warmup.yml, every 30 min). Stop = dashboard 'Stop all sending'. Spam test (5 mails) found the copy bugs fixed in PR #19.
 - Command Center on 2026-12-01: 6 of 8 checks needed attention (guard hash L2, business address, bounce/spam no data, runner heartbeat, sheet sync, Drive access). Cause of the first three: rollup_mirror had no probe settings (fixed by PR #12); the owner still has to set the values.
 - Next steps, in order:
   1. Checked 2026-12-03 from rollup_mirror run env: the 4 secrets are set and ENABLE_ROLLUP_MIRROR is true; variable BUSINESS_ADDRESS is still EMPTY (owner must set it). ENABLE_* true (jobs ran): DASHBOARD_COMMANDS, IMAP_WATCHER, WARMUP_RECOVERY, REVERSE_DNC, BACKUP (restore_test failed: no backup found). ENABLE_HEALTH_DIGEST is off. PR #16 adds sync/sender/sticky_hold workflows (variables ENABLE_SYNC, ENABLE_SENDER, ENABLE_STICKY_HOLD not set yet).
