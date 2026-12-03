@@ -1,5 +1,5 @@
 /** Inbox actions (SD2, SD11, SD13). One job: approve, tag, archive and snooze reply items. */
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Actor } from "../auth/actor";
 import type { Tx } from "../db/tx";
 import { enqueue } from "./commands";
@@ -59,19 +59,28 @@ export async function snoozeItem(c: Tx, id: number, days: number): Promise<Outco
 export const shaOf = (email: string): string => createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
 
 export const MAX_REPLY = 2000;
+export type ReplyDraft = { body: string; subject?: string; cc?: string; bcc?: string };
+const MAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
+const mails = (raw?: string): string[] | null => {
+  const list = (raw ?? "").split(/[,;\s]+/).filter(Boolean);
+  return list.length <= 5 && list.every((x) => MAIL.test(x)) ? list : null;
+};
 
 /** Human reply: validate, then queue SEND_REPLY. The worker holds the mailbox login, threads the mail and locks the lead. */
-export async function sendReply(c: Tx, actor: Actor, id: number, body: string): Promise<Outcome> {
-  const text = body.trim();
+export async function sendReply(c: Tx, actor: Actor, id: number, draft: ReplyDraft): Promise<Outcome> {
+  const text = draft.body.trim();
   if (!text) return { code: "EMPTY_BODY" };
   if (text.length > MAX_REPLY) return { code: "TOO_LONG" };
+  if (mails(draft.cc) === null || mails(draft.bcc) === null) return { code: "BAD_ADDRESS" };
   const row = await c.query("SELECT 1 FROM approval_queue WHERE id = $1 AND lead_id IS NOT NULL AND sender_id IS NOT NULL", [id]);
   if (!row.rows.length) return { code: "NOT_FOUND" };
   const flag = await c.query("SELECT value FROM system_config WHERE key = 'GLOBAL_SEND_ENABLED'");
   if (flag.rows[0]?.value !== "true") return { code: "SENDING_DISABLED" };
-  const key = createHash("sha256").update(`reply:${id}:${text}`).digest("hex").slice(0, 32);
-  const actionUuid = `${key.slice(0, 8)}-${key.slice(8, 12)}-${key.slice(12, 16)}-${key.slice(16, 20)}-${key.slice(20, 32)}`;
-  const code = await enqueue(c, actor, "SEND_REPLY", actionUuid, { approval_id: id, body: text });
+  const open = await c.query("SELECT 1 FROM dashboard_commands WHERE command = 'SEND_REPLY' AND status IN ('PENDING', 'RUNNING') AND payload_json->>'approval_id' = $1", [String(id)]);
+  if (open.rows.length) return { code: "ALREADY_QUEUED" };
+  const code = await enqueue(c, actor, "SEND_REPLY", randomUUID(), {
+    approval_id: id, body: text, subject: (draft.subject ?? "").slice(0, 200), cc: draft.cc ?? "", bcc: draft.bcc ?? "",
+  });
   await c.query("UPDATE approval_queue SET read_at_utc = coalesce(read_at_utc, now()) WHERE id = $1", [id]);
   return { code, meta: { approval: id } };
 }

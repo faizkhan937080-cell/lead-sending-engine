@@ -49,14 +49,20 @@ export async function viewCounts(tenant: string): Promise<Record<ViewKey, number
   }, true);
 }
 
-/** 360 view: signal, website audit, Email 1 + follow-ups with exact times, every reply, the mailbox that wrote, deal stage. */
+/** One chronological thread (our emails, their replies, the owner's hand-typed replies) plus the latest delivery state. */
 export async function loadTimeline(tenant: string, approvalId: number) {
   return withTenant(tenant, async (c) => {
-    const item = (await c.query("SELECT a.lead_id, a.reply_visible_text, a.intent_class, a.created_at, a.latest_msg_id, a.status, s.email AS mailbox FROM approval_queue a LEFT JOIN sender_accounts s ON s.id = a.sender_id WHERE a.id = $1", [approvalId])).rows[0];
-    if (!item?.lead_id) return { item: item ?? null, lead: null, emails: [], replies: [] };
+    const item = (await c.query("SELECT a.lead_id, a.reply_visible_text, a.intent_class, a.created_at, a.latest_msg_id, a.status, s.email AS mailbox, s.display_name AS sender_name, l.email_lower AS lead_email FROM approval_queue a LEFT JOIN sender_accounts s ON s.id = a.sender_id LEFT JOIN leads l ON l.id = a.lead_id WHERE a.id = $1", [approvalId])).rows[0];
+    if (!item?.lead_id) return { item: item ?? null, lead: null, emails: [], replies: [], thread: [], delivery: null, subject: "" };
     const lead = (await c.query("SELECT id, full_name, company_name, signal_category, source_platform, lead_score, linkedin_note_at_utc, status, deal_stage, audit_fact FROM leads WHERE id = $1", [item.lead_id])).rows[0];
-    const emails = (await c.query("SELECT touch_number, subject, left(body_text, 1200) AS body, status, sent_at_utc FROM outreach_messages WHERE lead_id = $1 ORDER BY touch_number LIMIT 12", [item.lead_id])).rows;
-    const replies = (await c.query("SELECT id, intent_class, reply_visible_text, created_at FROM approval_queue WHERE lead_id = $1 ORDER BY id LIMIT 20", [item.lead_id])).rows;
-    return { item, lead, emails, replies };
+    const emails = (await c.query("SELECT touch_number, subject, left(body_text, 1500) AS body, status, sent_at_utc FROM outreach_messages WHERE lead_id = $1 ORDER BY touch_number LIMIT 20", [item.lead_id])).rows;
+    const replies = (await c.query("SELECT id, intent_class, left(reply_visible_text, 1500) AS reply_visible_text, created_at FROM approval_queue WHERE lead_id = $1 ORDER BY id LIMIT 20", [item.lead_id])).rows;
+    const first = emails.find((e) => e.touch_number < 100)?.subject ?? "";
+    const thread = [
+      ...emails.filter((e) => e.status === "SENT").map((e) => ({ at: e.sent_at_utc, from: item.mailbox, to: item.lead_email, subject: e.subject ?? "", body: e.body ?? "", kind: (e.touch_number >= 900 ? "YOU" : "US") as "YOU" | "US", label: e.touch_number >= 900 ? "Your reply" : e.touch_number === 1 ? "Email 1" : `Follow-up ${e.touch_number - 1}` })),
+      ...replies.map((r) => ({ at: r.created_at, from: item.lead_email, to: item.mailbox, subject: `Re: ${first}`, body: r.reply_visible_text ?? "", kind: "LEAD" as const, label: "Lead reply" })),
+    ].sort((x, y) => new Date(x.at).getTime() - new Date(y.at).getTime());
+    const delivery = (await c.query("SELECT status, result, created_at_utc, finished_at_utc FROM dashboard_commands WHERE command = 'SEND_REPLY' AND payload_json->>'approval_id' = $1 ORDER BY id DESC LIMIT 1", [String(approvalId)])).rows[0] ?? null;
+    return { item, lead, emails, replies, thread, delivery, subject: first ? `Re: ${first}` : "" };
   }, true);
 }

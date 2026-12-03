@@ -54,10 +54,11 @@ class FakeSMTPServer:
         if self.fail_with and self.fail_with[0] == "login":
             raise self.fail_with[1]
 
-    def send_message(self, msg):
+    def send_message(self, msg, to_addrs=None):
         if self.fail_with and self.fail_with[0] == "send":
             raise self.fail_with[1]
         self.messages.append(msg)
+        self.recipients = to_addrs
         if self.after_send:
             self.after_send(len(self.messages))
 

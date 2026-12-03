@@ -32,12 +32,13 @@ describe("PR27 inbox", () => {
     expect(await pushNtfy("t", "m", { NTFY_TOPIC_URL: "https://ntfy.sh/abc" } as never, boom)).toBe(false);
   });
   it("send reply validates then queues once", async () => {
-    expect((await sendReply(tx({}), actor, 1, "  ")).code).toBe("EMPTY_BODY");
-    expect((await sendReply(tx({}), actor, 1, "x".repeat(2001))).code).toBe("TOO_LONG");
-    expect((await sendReply(tx({}), actor, 1, "hi")).code).toBe("NOT_FOUND");
+    expect((await sendReply(tx({}), actor, 1, { body: "  " })).code).toBe("EMPTY_BODY");
+    expect((await sendReply(tx({}), actor, 1, { body: "x".repeat(2001) })).code).toBe("TOO_LONG");
+    expect((await sendReply(tx({}), actor, 1, { body: "hi" })).code).toBe("NOT_FOUND");
     const off = tx({ "FROM approval_queue": [{}], GLOBAL_SEND_ENABLED: [{ value: "false" }] });
-    expect((await sendReply(off, actor, 1, "hi")).code).toBe("SENDING_DISABLED");
-    const on = tx({ "FROM approval_queue": [{}], GLOBAL_SEND_ENABLED: [{ value: "true" }], dashboard_commands: [{ id: 1 }] });
-    expect((await sendReply(on, actor, 1, "hi")).code).toBe("QUEUED");
+    expect((await sendReply(off, actor, 1, { body: "hi" })).code).toBe("SENDING_DISABLED");
+    const on = tx({ "FROM approval_queue": [{}], GLOBAL_SEND_ENABLED: [{ value: "true" }], "INSERT INTO dashboard_commands": [{ id: 1 }] });
+    expect((await sendReply(on, actor, 1, { body: "hi" })).code).toBe("QUEUED");
+    expect((await sendReply(on, actor, 1, { body: "hi", cc: "not-mail" })).code).toBe("BAD_ADDRESS");
   });
 });

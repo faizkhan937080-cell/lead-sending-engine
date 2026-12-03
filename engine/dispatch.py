@@ -4,14 +4,14 @@ from engine import outbox
 from senders import auth_adapter, sender_state
 
 
-def smtp_send(sender, password, msg, smtp_factory):
+def smtp_send(sender, password, msg, smtp_factory, to_addrs=None):
     """(outcome, error). outcome is 'sent', a classify() kind, or 'NOT_SENT_<kind>' if login failed."""
     try:
         server = auth_adapter.connect_smtp(sender["email"], sender["provider"], password, smtp_factory)
     except Exception as exc:
         return "NOT_SENT_" + auth_adapter.classify(exc), exc
     try:
-        server.send_message(msg)
+        server.send_message(msg, to_addrs=to_addrs) if to_addrs else server.send_message(msg)
         return "sent", None
     except Exception as exc:
         return auth_adapter.classify(exc), exc

@@ -1,9 +1,11 @@
 """Human reply from the dashboard (PR #27). One job: send ONE typed reply, threaded, from the SAME mailbox.
 
 The dashboard only queues SEND_REPLY {approval_id, body}; this worker decrypts the sender login (Fernet), builds
-Re: <first subject> with In-Reply-To / References, sends it, records it as a high touch number and locks the
-lead to HUMAN_HANDOFF so no automated follow-up or subsequence ever mails it again. Result codes only, no text logged.
+Re: <first subject> (or the subject the owner typed) with In-Reply-To / References and optional CC / BCC, sends it,
+records it as a high touch number and locks the lead to HUMAN_HANDOFF so no automated follow-up or subsequence ever
+mails it again. Result codes only, no text or address logged.
 """
+import re
 import smtplib
 
 from copy_engine.mime_builder import build_message, new_message_id
@@ -14,8 +16,18 @@ from safety.suppression import check_suppressed
 from senders import sender_state
 from sync import statuses
 
-MAX_BODY = 2000
-HANDOFF_TOUCH = 900
+MAX_BODY, MAX_COPIES, HANDOFF_TOUCH = 2000, 5, 900
+_ADDR = re.compile(r"^[^\s@<>,;\"]+@[^\s@<>,;\"]+\.[^\s@<>,;\"]+$")
+
+
+def addresses(raw):
+    """Clean list of valid addresses (comma or space separated); None when any entry is invalid."""
+    items = [x.strip().lower() for x in re.split(r"[,;\s]+", str(raw or "")) if x.strip()]
+    return items[:MAX_COPIES] if all(_ADDR.match(x) for x in items) else None
+
+
+def one_line(text, limit=200):
+    return re.sub(r"[\r\n]+", " ", str(text or "")).strip()[:limit]
 
 
 def lock_handoff(conn, lead_id):
@@ -28,6 +40,9 @@ def send_reply(connect_fn, tenant_id, payload, key=None, smtp_factory=None):
     body = str(payload.get("body") or "").strip()[:MAX_BODY]
     if not body:
         return "EMPTY_BODY"
+    cc, bcc = addresses(payload.get("cc")), addresses(payload.get("bcc"))
+    if cc is None or bcc is None:
+        return "BAD_ADDRESS"
     with session(connect_fn, tenant_id) as conn:
         row = conn.execute("SELECT id, lead_id, sender_id, from_email, latest_msg_id FROM approval_queue "
                            "WHERE tenant_id = %s AND id = %s", (tenant_id, int(payload["approval_id"]))).fetchone()
@@ -43,9 +58,15 @@ def send_reply(connect_fn, tenant_id, payload, key=None, smtp_factory=None):
             return blocked
         lock_handoff(conn, lead_id)                                    # the human owns this lead from now on
     mid = new_message_id(sender["email"])
+    subject = one_line(payload.get("subject")) or f"Re: {first_subject}"
     msg = build_message(sender["email"], sender["display_name"], to_addr, f"Re: {first_subject}", body, mid,
                         first_subject, [*parents, inbound_id] if inbound_id else parents)
-    outcome, _ = dispatch.smtp_send(sender, sender_state.password_of(sender, key), msg, smtp_factory or smtplib.SMTP)
+    del msg["Subject"]
+    msg["Subject"] = subject
+    if cc:
+        msg["Cc"] = ", ".join(cc)                                       # Bcc is never a header: envelope only
+    outcome, _ = dispatch.smtp_send(sender, sender_state.password_of(sender, key), msg, smtp_factory or smtplib.SMTP,
+                                    [to_addr, *cc, *bcc] if (cc or bcc) else None)
     if outcome != "sent":
         return "NOT_SENT"
     with session(connect_fn, tenant_id) as conn:
@@ -55,7 +76,7 @@ def send_reply(connect_fn, tenant_id, payload, key=None, smtp_factory=None):
         conn.execute("INSERT INTO outreach_messages (tenant_id, lead_id, sender_id, touch_number, subject, body_text, "
                      "message_id_header, in_reply_to, status, counted_utc_date, sent_at_utc) VALUES "
                      "(%s, %s, %s, %s, %s, %s, %s, %s, 'SENT', (now() AT TIME ZONE 'utc')::date, now())",
-                     (tenant_id, lead_id, sender_id, touch, f"Re: {first_subject}", body, mid, inbound_id))
+                     (tenant_id, lead_id, sender_id, touch, subject, body, mid, inbound_id))
         conn.execute("UPDATE approval_queue SET status = 'REPLIED_BY_HUMAN', read_at_utc = coalesce(read_at_utc, now()) "
                      "WHERE id = %s", (qid,))
     return "SENT"
