@@ -132,3 +132,7 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 
 ## Step 0 - 2026-12-04 - migrate workflow fix (schema_migrations tracking)
 - Root cause: db.migrate replayed every file; 006 re-added dashboard_commands CHECK without SET_SENDER/ADD_SUPPRESSION and live rows broke it (CheckViolation). Fix: schema_migrations table, each file applied once, live DB baselined through 011 without replay; run(replay=True) keeps the re-run proof in tests. No data touched.
+
+## PR #26 - 2026-12-04 - Pro analytics, live operations feed, mailbox report cards
+- Added: migration 012 (ops_events, seed_placement_logs.rescued), engine/ops_events.py (numbers only), dashboard KpiStrip, TrendBars, AngleBoard, OpsFeed, MailboxCard, GraduationMeter, lib/health.ts, lib/cron.ts, lib/workflows.ts, queries analytics / ops / fleet-detail, tests/health.test.ts, tests/analytics.test.ts.
+- Changed: recovery_warmup + placement_probe write feed events and rescue flags; home and /fleet pages use the new components. No PII in logs or events. safety/ untouched.

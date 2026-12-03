@@ -50,3 +50,13 @@ def test_inbox_and_spam_are_read_forged_tokens_ignored_and_spam_is_rescued(pg):
 def test_a_failed_login_is_counted_not_raised(pg):
     receiver = {"id": 1, "email": "r@gmail.com", "provider": "gmail", "sender_credentials_enc": "x"}
     assert placement_probe.collect([receiver], sender_kit.KEY, ENV, FakeImap()) == ({}, 1)
+
+
+def test_rescues_and_feed_events_are_stored_without_any_address(pg):
+    a = add_sender(pg, "a@gmail.com", key=sender_kit.KEY)
+    add_sender(pg, "b@gmail.com", key=sender_kit.KEY)
+    seen, _ = placement_probe.collect([receiver_of(pg, a)], sender_kit.KEY, ENV, box_with(raw("a@gmail.com"), raw("b@gmail.com")))
+    placement_probe.record(pg, seen, NOW, random.Random(1))
+    assert pg.execute("SELECT count(*) FROM seed_placement_logs WHERE rescued").fetchone()[0] == 1
+    kinds = pg.execute("SELECT workflow, kind, n FROM ops_events").fetchall()
+    assert ("recovery_warmup", "spam_rescued", 1) in kinds
