@@ -27,23 +27,30 @@ describe("scrub", () => {
 });
 
 describe("providers", () => {
-  it("uses Groq 120b first, read-only (no tools), key only in the header", async () => {
+  it("uses Groq 120b first when only the Groq key is set, read-only (no tools), key only in the header", async () => {
     const calls: any[] = [];
-    const r = await ask("sys", [{ role: "user", content: "hi" }], KEYS, async (u, i: any) => { calls.push({ u: String(u), i }); return ok({ choices: [{ message: { content: "done" } }] }); });
+    const r = await ask("sys", [{ role: "user", content: "hi" }], { GROQ_API_KEY: KEYS.GROQ_API_KEY }, async (u, i: any) => { calls.push({ u: String(u), i }); return ok({ choices: [{ message: { content: "done" } }] }); });
     expect(r).toEqual({ text: "done", provider: "groq:gpt-oss-120b" });
     expect(JSON.parse(calls[0].i.body).model).toBe("openai/gpt-oss-120b");
     expect(JSON.parse(calls[0].i.body).tools).toBeUndefined();
     expect(calls[0].i.body).not.toContain("gsk_");
   });
-  it("falls to gpt-oss-20b on a rate limit, then Gemini, then nothing", async () => {
+  it("Gemini is primary when its key is set, even with no Groq key", async () => {
     const seen: string[] = [];
-    const f = (gemOk: boolean) => async (u: any, i: any) => {
-      const url = String(u); seen.push(url.includes("gemini") ? "gemini" : JSON.parse(i.body).model);
-      if (url.includes("gemini")) return gemOk ? ok({ candidates: [{ content: { parts: [{ text: "gem" }] } }] }) : new Response("{}", { status: 500 });
-      return new Response("{}", { status: 429 });
+    const f = async (u: any) => { seen.push(String(u).split("models/")[1].split(":")[0]); return ok({ candidates: [{ content: { parts: [{ text: "gem" }] } }] }); };
+    expect((await ask("s", [{ role: "user", content: "q" }], { GEMINI_API_KEY: KEYS.GEMINI_API_KEY }, f as any))?.provider).toBe("gemini:2.5-flash");
+    expect((await ask("s", [{ role: "user", content: "q" }], { ...KEYS, GEMINI_MODEL: "gemini-2.5-pro" }, f as any))?.provider).toBe("gemini:2.5-pro");
+    expect(seen).toEqual(["gemini-2.5-flash", "gemini-2.5-pro"]);
+  });
+  it("falls Gemini 2.5 -> 2.0 -> Groq 120b -> 20b -> nothing", async () => {
+    const seen: string[] = [];
+    const f = (groqOk: boolean) => async (u: any, i: any) => {
+      const url = String(u); seen.push(url.includes("gemini") ? url.split("models/")[1].split(":")[0] : JSON.parse(i.body).model);
+      if (url.includes("gemini")) return new Response("{}", { status: 429 });
+      return groqOk && JSON.parse(i.body).model === "openai/gpt-oss-20b" ? ok({ choices: [{ message: { content: "ok" } }] }) : new Response("{}", { status: 429 });
     };
-    expect((await ask("s", [{ role: "user", content: "q" }], KEYS, f(true) as any))?.provider).toBe("gemini:2.5-flash");
-    expect(seen).toEqual(["openai/gpt-oss-120b", "openai/gpt-oss-20b", "gemini"]);
+    expect((await ask("s", [{ role: "user", content: "q" }], KEYS, f(true) as any))?.provider).toBe("groq:gpt-oss-20b");
+    expect(seen).toEqual(["gemini-2.5-flash", "gemini-2.0-flash", "openai/gpt-oss-120b", "openai/gpt-oss-20b"]);
     expect(await ask("s", [{ role: "user", content: "q" }], KEYS, f(false) as any)).toBeNull();
     expect(await ask("s", [{ role: "user", content: "q" }], {}, (() => { throw new Error("no call"); }) as any)).toBeNull();
   });
