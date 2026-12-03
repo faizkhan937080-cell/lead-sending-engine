@@ -15,7 +15,7 @@ export function VoiceSettings({ prefs, onChange }: { prefs: VoicePrefs; onChange
     <div ref={box} className="relative">
       <button className="btn-ghost min-h-[36px] px-2 text-xs" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>Voice Settings ▾</button>
       {open && (
-        <div role="dialog" aria-label="Voice settings" className="absolute right-0 top-10 z-10 w-60 space-y-3 rounded-xl border border-line bg-white p-3 shadow-pop">
+        <div role="dialog" aria-label="Voice settings" className="absolute right-0 top-10 z-10 w-60 space-y-3 rounded-xl border border-line bg-card p-3 shadow-pop">
           <label className="block text-xs font-medium text-mute">Voice style
             <select className="field mt-1 w-full" value={prefs.style} onChange={(e) => onChange({ ...prefs, style: e.target.value as VoiceStyle })}>
               {(Object.keys(STYLES) as VoiceStyle[]).map((k) => <option key={k} value={k}>{STYLES[k].label}</option>)}
@@ -23,7 +23,7 @@ export function VoiceSettings({ prefs, onChange }: { prefs: VoicePrefs; onChange
           <div><p className="text-xs font-medium text-mute">Speed</p>
             <div className="mt-1 flex gap-1">{SPEEDS.map((s) => (
               <button key={s} aria-pressed={prefs.speed === s} onClick={() => onChange({ ...prefs, speed: s })}
-                className={`num min-h-[32px] flex-1 rounded-lg border text-xs ${prefs.speed === s ? "border-blue bg-blue text-white" : "border-line bg-white text-ink hover:bg-slate-50"}`}>{s}x</button>))}</div></div>
+                className={`num min-h-[32px] flex-1 rounded-lg border text-xs ${prefs.speed === s ? "border-blue bg-blue text-white" : "border-line bg-card text-ink hover:bg-sub"}`}>{s}x</button>))}</div></div>
         </div>)}
     </div>
   );

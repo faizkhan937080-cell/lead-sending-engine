@@ -37,14 +37,14 @@ export async function CopyBrainPanel({ tenant }: { tenant: string }) {
         <Card title="COPY_ERROR queue" aside={<Chip tone={errors.length ? "fail" : "ok"}>{errors.length}</Chip>}>
           {!errors.length ? <Empty>No copy errors.</Empty> : (
             <ul className="space-y-2">{errors.map((e) => (
-              <li key={e.id} className="rounded-xl bg-slate-50 p-3 text-sm"><div className="font-medium">{e.company_name ?? `Lead ${e.lead_id}`}, touch {e.touch_number}</div>
+              <li key={e.id} className="rounded-xl bg-sub p-3 text-sm"><div className="font-medium">{e.company_name ?? `Lead ${e.lead_id}`}, touch {e.touch_number}</div>
                 <div className="text-xs text-mute">{reasonText(e.copy_error_reason)} Fix the lead fields and it retries.</div></li>
             ))}</ul>
           )}
         </Card>
         <Card title="Verified proof (case studies)">
           {!proof.length ? <Empty>No verified case studies. Emails use the free 1-screenshot audit line.</Empty> : (
-            <ul className="space-y-2">{proof.map((p, i) => <li key={i} className="rounded-xl bg-slate-50 p-3 text-sm"><Chip>{p.industry}</Chip> We helped {p.peer} {p.result}.</li>)}</ul>
+            <ul className="space-y-2">{proof.map((p, i) => <li key={i} className="rounded-xl bg-sub p-3 text-sm"><Chip>{p.industry}</Chip> We helped {p.peer} {p.result}.</li>)}</ul>
           )}
         </Card>
       </div>

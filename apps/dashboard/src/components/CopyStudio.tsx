@@ -9,7 +9,7 @@ import { Card, Chip, Empty } from "./ui";
 
 type Studio = Awaited<ReturnType<typeof loadStudio>>;
 const href = (angle: string, kind: string, lead?: number | null) => `/copy?angle=${angle}&kind=${kind}${lead ? `&lead=${lead}` : ""}`;
-const tab = (on: boolean) => `whitespace-nowrap rounded-lg px-3 py-1.5 text-sm ${on ? "bg-blue text-white" : "bg-slate-50 text-mute hover:bg-white"}`;
+const tab = (on: boolean) => `whitespace-nowrap rounded-lg px-3 py-1.5 text-sm ${on ? "bg-blue text-white" : "bg-sub text-mute hover:bg-card"}`;
 
 export function CopyStudio({ data, q }: { data: Studio; q: { angle?: string; kind?: string; lead?: string } }) {
   const angle = data.angles.find((a) => a.angle_key === q.angle) ?? data.angles[0];

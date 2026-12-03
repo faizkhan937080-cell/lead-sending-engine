@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 function inline(s: string, k: string): ReactNode[] {
   return s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean).map((p, i) =>
     p.startsWith("**") && p.endsWith("**") && p.length > 4 ? <strong key={`${k}${i}`} className="font-semibold text-ink">{p.slice(2, -2)}</strong>
-    : p.startsWith("`") && p.endsWith("`") && p.length > 2 ? <code key={`${k}${i}`} className="rounded-md bg-slate-100 px-1 py-0.5 font-mono text-[12px] text-indigo">{p.slice(1, -1)}</code>
+    : p.startsWith("`") && p.endsWith("`") && p.length > 2 ? <code key={`${k}${i}`} className="rounded-md bg-sub2 px-1 py-0.5 font-mono text-[12px] text-indigo">{p.slice(1, -1)}</code>
     : <span key={`${k}${i}`}>{p}</span>);
 }
 

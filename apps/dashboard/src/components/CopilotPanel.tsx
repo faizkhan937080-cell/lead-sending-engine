@@ -68,9 +68,9 @@ export function CopilotPanel({ onClose }: { onClose: () => void }) {
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3 text-sm">
         {!turns.length && <div className="flex flex-wrap gap-1.5">{CHIPS.map((c) => <button key={c} className="btn-ghost min-h-[36px] px-3 text-left text-xs" onClick={() => send(c, [])}>{c}</button>)}</div>}
         {turns.map((t, i) => (
-          <div key={i} className={t.role === "user" ? "ml-8 rounded-2xl rounded-br-md bg-gradient-to-br from-slate-800 to-indigo px-3 py-2 text-[14px] leading-[1.6] text-white shadow-sm" : "mr-3 rounded-2xl rounded-bl-md border border-line bg-white p-3 shadow-sm"}>
+          <div key={i} className={t.role === "user" ? "ml-8 rounded-2xl rounded-br-md bg-gradient-to-br from-slate-700 to-indigo px-3 py-2 text-[14px] leading-[1.6] text-white shadow-sm" : "mr-3 rounded-2xl rounded-bl-md border border-line bg-card p-3 shadow-sm"}>
             {t.role === "user" ? <p className="whitespace-pre-wrap break-words">{t.content}</p> : <>
-              <span className="mb-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-mute">{t.provider}</span>
+              <span className="mb-1 inline-block rounded-full bg-sub2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-mute">{t.provider}</span>
               <Markdown text={t.content} />
               <ReplyBar text={t.content} canSpeak={canSpeak} state={playing === i ? (paused ? "paused" : "playing") : "idle"} rated={t.rated}
                 onPlay={() => listen(i, t.content)} onPause={pause} onStop={halt} onRate={(v) => rate(i, v)} /></>}
@@ -80,7 +80,7 @@ export function CopilotPanel({ onClose }: { onClose: () => void }) {
         <div ref={end} />
       </div>
       <form className="flex gap-2 border-t border-line p-2" onSubmit={(e) => { e.preventDefault(); send(input, turns); }}>
-        <button type="button" className={`btn-ghost min-h-[40px] rounded-full px-3 ${voice.listening ? "bg-rose-50 text-red" : ""}`} aria-label={voice.listening ? "Stop microphone" : "Start microphone"} onClick={voice.listening ? voice.stop : voice.start}>{voice.listening ? "■" : "🎤"}</button>
+        <button type="button" className={`btn-ghost min-h-[40px] rounded-full px-3 ${voice.listening ? "bg-rose-50 text-red dark:bg-rose-500/15" : ""}`} aria-label={voice.listening ? "Stop microphone" : "Start microphone"} onClick={voice.listening ? voice.stop : voice.start}>{voice.listening ? "■" : "🎤"}</button>
         <input className="field min-w-0 flex-1 rounded-full px-4" value={input} maxLength={500} onChange={(e) => setInput(e.target.value)} placeholder="Ask about the system" aria-label="Question" />
         <button className="btn-primary min-h-[40px] rounded-full px-4" disabled={busy || !input.trim()}>Ask</button>
       </form>

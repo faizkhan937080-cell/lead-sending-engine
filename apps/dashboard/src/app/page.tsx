@@ -75,7 +75,7 @@ export default async function CommandCenter() {
             {["US", "IN", "UK"].map((k) => {
               const r = o.countries.find((x) => x.country === k) ?? { sent: 0, bounced: 0, replied: 0 };
               return (
-                <div key={k} className="rounded-xl bg-slate-50 p-3 text-center">
+                <div key={k} className="rounded-xl bg-sub p-3 text-center">
                   <div className="text-xs font-medium text-mute">{k}</div>
                   <div className="text-lg font-semibold">{r.sent}</div>
                   <div className="text-xs text-mute">bounce {r.sent ? ((100 * r.bounced) / r.sent).toFixed(1) : "0.0"}%</div>
