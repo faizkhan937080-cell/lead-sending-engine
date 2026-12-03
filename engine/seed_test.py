@@ -18,12 +18,14 @@ def classify_folder(folder_name, gmail_category=None):
     return "PRIMARY"
 
 
-def record_placement(conn, sender_id, domain, placement):
+def record_placement(conn, sender_id, domain, placement, message_id=None):
+    """Store one live check. The same (sender, message) is stored once; a repeat returns None."""
     if placement not in PLACEMENTS:
         raise ValueError("placement must be PRIMARY, PROMOTIONS or SPAM")
-    return conn.execute(
-        "INSERT INTO seed_placement_logs (sender_id, domain, placement) VALUES (%s, %s, %s) RETURNING id",
-        (sender_id, str(domain).lower(), placement)).fetchone()[0]
+    row = conn.execute(
+        "INSERT INTO seed_placement_logs (sender_id, domain, placement, message_id) VALUES (%s, %s, %s, %s) "
+        "ON CONFLICT DO NOTHING RETURNING id", (sender_id, str(domain).lower(), placement, message_id)).fetchone()
+    return row[0] if row else None
 
 
 def spam_share(conn, sender_id, last_n=5):

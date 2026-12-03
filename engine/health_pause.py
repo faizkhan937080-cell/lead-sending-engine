@@ -1,0 +1,62 @@
+"""Auto-pause (PR #22). One job: stop a WARMUP/ACTIVE mailbox the moment its spam or bounce rate is too high.
+
+Limits come from the immutable safety_guard (imported, never edited). A breach moves the mailbox to
+AUTO_PAUSED and writes the reason to admin_audit_log. Only the owner can bring it back (dashboard).
+"""
+from datetime import timedelta
+
+from psycopg.types.json import Jsonb
+
+from safety.safety_guard import MAX_BOUNCE_RATE, MAX_SPAM_RATE
+
+WATCHED = ("WARMUP", "ACTIVE")
+PLACEMENT_WINDOW, MIN_PLACEMENT_SAMPLE = 20, 5     # last 20 live checks, at least 5 before judging
+BOUNCE_WINDOW_DAYS, MIN_SENT_FOR_BOUNCE = 7, 20
+
+
+def spam_rate(conn, sender_id):
+    """(spam share, checks) over the most recent live placement checks."""
+    rows = conn.execute("SELECT placement FROM seed_placement_logs WHERE sender_id = %s "
+                        "ORDER BY tested_at_utc DESC, id DESC LIMIT %s", (sender_id, PLACEMENT_WINDOW)).fetchall()
+    total = len(rows)
+    return (sum(r[0] == "SPAM" for r in rows) / total if total else 0.0), total
+
+
+def bounce_rate(conn, sender_id, now):
+    """(bounce share, sends) over the last 7 days of cold sends."""
+    since = now - timedelta(days=BOUNCE_WINDOW_DAYS)
+    bounced, sent = conn.execute(
+        "SELECT count(*) FILTER (WHERE status = 'BOUNCED'), count(*) FROM outreach_messages "
+        "WHERE sender_id = %s AND status IN ('SENT', 'BOUNCED') AND sent_at_utc >= %s",
+        (sender_id, since)).fetchone()
+    return (bounced / sent if sent else 0.0), sent
+
+
+def breach(conn, sender_id, now):
+    """Reason text when a limit is crossed, else None. Too little data is never a breach."""
+    spam, checks = spam_rate(conn, sender_id)
+    if checks >= MIN_PLACEMENT_SAMPLE and spam > MAX_SPAM_RATE:
+        return f"SPAM_RATE {spam:.3f} over {checks} checks (limit {MAX_SPAM_RATE})"
+    bounce, sent = bounce_rate(conn, sender_id, now)
+    if sent >= MIN_SENT_FOR_BOUNCE and bounce >= MAX_BOUNCE_RATE:
+        return f"BOUNCE_RATE {bounce:.3f} over {sent} sends (limit {MAX_BOUNCE_RATE})"
+    return None
+
+
+def sweep(conn, now, tenant_id="agency_self"):
+    """Pause every breaching WARMUP/ACTIVE mailbox; returns {sender_id: reason}."""
+    paused = {}
+    rows = conn.execute("SELECT id, status FROM sender_accounts WHERE status = ANY(%s) "
+                        "AND (%s::text IS NULL OR tenant_id = %s) ORDER BY id",
+                        (list(WATCHED), tenant_id, tenant_id)).fetchall()
+    for sender_id, old_status in rows:
+        reason = breach(conn, sender_id, now)
+        if not reason:
+            continue
+        conn.execute("UPDATE sender_accounts SET status = 'AUTO_PAUSED', updated_at = now() WHERE id = %s",
+                     (sender_id,))
+        conn.execute("INSERT INTO admin_audit_log (tenant_id, actor_email, action, target_id, metadata_json) "
+                     "VALUES (%s, 'system', 'AUTO_PAUSE', %s, %s)",
+                     (tenant_id or "agency_self", str(sender_id), Jsonb({"reason": reason, "was": old_status})))
+        paused[sender_id] = reason
+    return paused

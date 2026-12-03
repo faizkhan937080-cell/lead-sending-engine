@@ -12,7 +12,7 @@ from db.connection import set_tenant_context
 from safety.safety_guard import clamp_daily_limit
 
 STATUSES = ("INCUBATION", "WARMUP", "ACTIVE", "STANDBY")
-ENGINE_OWNED = ("AUTH_PAUSED", "THROTTLE_COOLDOWN")
+ENGINE_OWNED = ("AUTH_PAUSED", "THROTTLE_COOLDOWN", "AUTO_PAUSED")
 
 
 def _cap(value):

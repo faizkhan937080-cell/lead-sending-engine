@@ -7,7 +7,7 @@ const STATUSES = ["INCUBATION", "WARMUP", "ACTIVE", "STANDBY"];
 const WORDS: Record<string, string> = {
   QUEUED: "Queued. It applies after the next worker run (about a minute).", ALREADY_QUEUED: "Already queued.", NO_CHANGE: "Nothing to change.",
   BAD_STATUS: "Pick a valid status.", BAD_CAP: "Cap must be a whole number, 0 or more.", NOT_FOUND: "Mailbox not found.",
-  ENGINE_OWNED: "The engine paused this mailbox (auth or cooldown). Wait for it to clear.",
+  ENGINE_OWNED: "The engine paused this mailbox (auth, cooldown or a spam/bounce breach). Wait for it to clear.",
 };
 
 export function SenderStatusControl({ id, status, limit, ceiling }: { id: number; status: string; limit: number; ceiling: number }) {

@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 
 from core.logger import fail, get_logger
 from db.connection import connect
-from engine import dispatch, recovery, warmup
+from engine import dispatch, health_pause, placement_probe, recovery, warmup
 from engine.session import session
 from safety.kill_switch import is_global_send_enabled, read_flag
 from senders import sender_state
@@ -18,10 +18,24 @@ from senders import sender_state
 log = get_logger("ops.recovery_warmup")
 
 
+def _placement_step(connect_fn, tenant_id, now, key, env, imap_factory):
+    """PR #22: read where peer warm-up mail landed (IMAP, no DB open), store it, then auto-pause breaches."""
+    with session(connect_fn, tenant_id) as conn:
+        ids = [r[0] for r in conn.execute("SELECT id FROM sender_accounts WHERE status = ANY(%s) "
+                                          "AND tenant_id = %s ORDER BY id", (list(health_pause.WATCHED), tenant_id))]
+        receivers = [sender_state.load_sender(conn, i) for i in ids]
+    seen, failed = placement_probe.collect(receivers, key, env, imap_factory)
+    with session(connect_fn, tenant_id) as conn:
+        new = placement_probe.record(conn, seen, tenant_id)
+        paused = health_pause.sweep(conn, now, tenant_id)
+    return {"new": new, "failed": failed, "paused": len(paused)}
+
+
 def run(connect_fn, tenant_id="agency_self", *, now=None, key=None, env=None, smtp_factory=smtplib.SMTP,
         imap_factory=None, rng=None):
     now = now or datetime.now(timezone.utc)
     out = {"recovery": recovery.reconcile(connect_fn, tenant_id, now, imap_factory=imap_factory, key=key, rng=rng)}
+    out["placement"] = _placement_step(connect_fn, tenant_id, now, key, env, imap_factory)
     queued = []
     with session(connect_fn, tenant_id) as conn:
         if not is_global_send_enabled(conn) or read_flag(conn, "DRY_RUN", True):

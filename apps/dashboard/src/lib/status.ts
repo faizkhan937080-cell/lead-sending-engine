@@ -4,4 +4,4 @@ export function statusLabel(status: string, warmupDay: number): string {
   return status;
 }
 export const statusTone = (status: string): "ok" | "warn" | "fail" | "mute" =>
-  status === "ACTIVE" ? "ok" : status === "AUTH_PAUSED" ? "fail" : status === "THROTTLE_COOLDOWN" ? "warn" : status === "STANDBY" ? "mute" : "warn";
+  status === "ACTIVE" ? "ok" : status === "AUTH_PAUSED" || status === "AUTO_PAUSED" ? "fail" : status === "THROTTLE_COOLDOWN" ? "warn" : status === "STANDBY" ? "mute" : "warn";
