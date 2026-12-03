@@ -102,3 +102,5 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 - No existing workflow, safety/, copy_engine/, IMAP watcher, CLAUDE.md or check_pr_rules.py touched.
 
 ## Brain update - 2026-12-03 - Live state refreshed (docs only: mailboxes, flags, PR numbers)
+
+## Brain guide - 2026-12-03 - BRAIN_GUIDE.md added (docs only: how to update the brain, how to start a new chat)
