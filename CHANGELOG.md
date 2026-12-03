@@ -113,3 +113,7 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 - Added: migration 009 (status AUTO_PAUSED; seed_placement_logs.message_id with a unique index), engine/placement_probe.py (IMAP INBOX/Spam read of token-checked warm-up mail, stored once per message), engine/health_pause.py (sweep: spam share of last 20 checks, min 5, over MAX_SPAM_RATE, or 7-day bounce rate, min 20 sends, at MAX_BOUNCE_RATE -> AUTO_PAUSED + admin_audit_log AUTO_PAUSE with reason).
 - Changed: ops/recovery_warmup.py runs the probe + sweep every pass (before warm-up); AUTO_PAUSED is engine-owned (ops/sender_command.py, dashboard sender-command.ts, status tone/label).
 - safety/safety_guard.py untouched (limits imported only). New tests: test_health_pause, test_placement_probe, runner test.
+
+## PR #23 - 2026-12-04 - Strict graduation gate
+- Added: engine/graduation.py (>= 10 live checks over >= 14 days, >= 95% PRIMARY in the latest 20, warmup_day >= 14).
+- Removed: warmup.should_graduate with its "fewer than 3 tests passes" and "day 21 always passes" loopholes. Missing data keeps a mailbox in WARMUP. Tests rewritten. safety/ untouched.

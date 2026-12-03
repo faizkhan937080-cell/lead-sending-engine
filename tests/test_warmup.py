@@ -24,9 +24,14 @@ def test_x14_token_is_an_hmac_of_the_message_id():
 
 def test_volume_and_graduation_rules():
     assert [warmup.daily_volume(d) for d in (0, 1, 5, 40)] == [2, 3, 7, 20]
-    assert warmup.should_graduate(14, 0, 0) and warmup.should_graduate(14, 1, 5)
-    assert not warmup.should_graduate(13, 0, 5) and not warmup.should_graduate(14, 3, 5)
-    assert warmup.should_graduate(21, 5, 5) and not warmup.should_graduate(20, 5, 5)
+
+
+def checks(pg, sid, n, days, spam=0):
+    """n live placement checks spread evenly over `days` days, the first `spam` of the latest ones SPAM."""
+    for i in range(n):
+        placement = "SPAM" if i >= n - spam else "PRIMARY"
+        pg.execute("INSERT INTO seed_placement_logs (sender_id, domain, placement, tested_at_utc) "
+                   "VALUES (%s, 'x.example', %s, %s)", (sid, placement, NOW - timedelta(days=days * (n - 1 - i) / (n - 1))))
 
 
 def test_peers_stay_inside_their_geo_pool():
@@ -38,7 +43,8 @@ def test_peers_stay_inside_their_geo_pool():
 
 def test_warm_round_sends_tokened_messages_and_advances_days(pg):
     add_sender(pg, "one@gmail.com", status="INCUBATION")
-    add_sender(pg, "two@gmail.com", status="WARMUP", warmup_day=13)
+    two = add_sender(pg, "two@gmail.com", status="WARMUP", warmup_day=13)
+    checks(pg, two, 12, 15)
     sent = []
     done = warmup.warm_round(pg, lambda s, m: sent.append((s["email"], m)), NOW, env=ENV)
     assert done["sent"] == warmup.daily_volume(0) + warmup.daily_volume(13) and done["graduated"] == 1
@@ -72,13 +78,33 @@ def test_paused_senders_do_not_warm(pg):
     assert warmup.warm_round(pg, lambda s, m: None, NOW, env=ENV)["sent"] == 0
 
 
-def test_bad_seed_results_hold_back_graduation(pg):
-    one = add_sender(pg, "one@gmail.com", status="WARMUP", warmup_day=14)
+def graduate(pg, **kw):
+    sid = add_sender(pg, "one@gmail.com", status="WARMUP", warmup_day=kw.pop("day", 14))
     add_sender(pg, "two@gmail.com", status="WARMUP", warmup_day=2)
-    for placement in ("SPAM", "SPAM", "PRIMARY"):
-        seed_test.record_placement(pg, one, "seed.example", placement)
+    if kw:
+        checks(pg, sid, **kw)
     warmup.warm_round(pg, lambda s, m: None, NOW, env=ENV)
-    assert pg.execute("SELECT status FROM sender_accounts WHERE id = %s", (one,)).fetchone()[0] == "WARMUP"
+    return pg.execute("SELECT status FROM sender_accounts WHERE id = %s", (sid,)).fetchone()[0]
+
+
+def test_no_placement_data_never_graduates_even_after_day_21(pg):
+    assert graduate(pg, day=40) == "WARMUP"
+
+
+def test_too_few_checks_or_too_short_a_span_keep_warmup(pg):
+    assert graduate(pg, n=9, days=20) == "WARMUP"
+
+
+def test_checks_squeezed_into_a_few_days_keep_warmup(pg):
+    assert graduate(pg, n=12, days=5) == "WARMUP"
+
+
+def test_inbox_share_below_95_percent_keeps_warmup(pg):
+    assert graduate(pg, n=20, days=20, spam=2) == "WARMUP"
+
+
+def test_enough_real_checks_and_95_percent_inbox_graduates(pg):
+    assert graduate(pg, n=20, days=20, spam=1) == "ACTIVE"
 
 
 def test_sd14_seed_logger_and_classifier(pg):
