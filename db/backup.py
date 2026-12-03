@@ -1,6 +1,6 @@
 """Weekly backup + 90-day body archival (X20). One job: copy the database to Drive, then slim it down.
 
-1. Dump the business tables to JSON-lines, gzip, and Fernet-encrypt (FERNET_MASTER_KEY) -> Backups/ folder.
+1. Dump the business tables to JSON-lines, gzip, and Fernet-encrypt (FERNET_MASTER_KEY) -> Backups/ folder (overwrites the oldest owner-made `lse-backup-slot-N` file if any exist, else a new file).
    Sender credentials are never dumped. The last line is a manifest (row counts + sha256).
 2. ONLY after the upload worked: message bodies older than 90 days are cleared from the live database
    (they are inside the backup) and old inbox bookkeeping is pruned.
@@ -76,7 +76,7 @@ def run(connect_fn, tenant_id, folder_id, drive_session, now, notifier=ntfy_clie
         raw, manifest = dump(conn, now)
         size = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
     name = f"{PREFIX}{now:%Y%m%d-%H%M}.jsonl.gz.enc"
-    file_id = drive_files.upload(drive_session, folder_id, name, seal(raw, key))
+    file_id = drive_files.store(drive_session, folder_id, name, seal(raw, key))
     with session(connect_fn, tenant_id) as conn:
         cleared = archive_bodies(conn, now)
     if size >= SIZE_ALERT_BYTES:
