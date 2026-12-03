@@ -108,3 +108,8 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 ## PR #21 - 2026-12-03 - Different text for every warm-up email
 - Added: engine/warmup_text.py (20 subjects, 6 greetings with the peer's first name, openers/middles/closers/sign-offs drawn at random, exact repeats rejected within a round) and tests/test_warmup_text.py.
 - Changed: engine/warmup.py uses it (the two fixed bodies and 4 subjects are gone). safety/, copy_engine/ and workflows untouched.
+
+## PR #22 - 2026-12-04 - Live placement recording + auto-pause on spam/bounce breach
+- Added: migration 009 (status AUTO_PAUSED; seed_placement_logs.message_id with a unique index), engine/placement_probe.py (IMAP INBOX/Spam read of token-checked warm-up mail, stored once per message), engine/health_pause.py (sweep: spam share of last 20 checks, min 5, over MAX_SPAM_RATE, or 7-day bounce rate, min 20 sends, at MAX_BOUNCE_RATE -> AUTO_PAUSED + admin_audit_log AUTO_PAUSE with reason).
+- Changed: ops/recovery_warmup.py runs the probe + sweep every pass (before warm-up); AUTO_PAUSED is engine-owned (ops/sender_command.py, dashboard sender-command.ts, status tone/label).
+- safety/safety_guard.py untouched (limits imported only). New tests: test_health_pause, test_placement_probe, runner test.

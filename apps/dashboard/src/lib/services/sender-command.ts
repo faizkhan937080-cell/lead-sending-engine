@@ -15,7 +15,7 @@ export function queueSenderChange(actor: Actor, senderId: number, status: string
     if (status === null && cap === null) return { code: "NO_CHANGE" };
     const row = await c.query("SELECT provider, status FROM sender_accounts WHERE id = $1", [senderId]);
     if (!row.rows.length) return { code: "NOT_FOUND" };
-    if (["AUTH_PAUSED", "THROTTLE_COOLDOWN"].includes(row.rows[0].status)) return { code: "ENGINE_OWNED" };
+    if (["AUTH_PAUSED", "THROTTLE_COOLDOWN", "AUTO_PAUSED"].includes(row.rows[0].status)) return { code: "ENGINE_OWNED" };
     const clamped = cap === null ? null : clampDailyLimit(row.rows[0].provider, cap);
     const code = await enqueue(c, actor, "SET_SENDER", randomUUID(), { sender_id: senderId, status, cap: clamped, actor: actor.email });
     return { code, meta: { to_status: status, to_cap: clamped } };

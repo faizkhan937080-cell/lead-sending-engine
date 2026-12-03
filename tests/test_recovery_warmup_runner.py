@@ -40,3 +40,15 @@ def test_main_returns_one_on_failure(monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("down")
     assert recovery_warmup.main({}, connect_fn=boom) == 1
+
+
+def test_runner_stores_placement_and_auto_pauses_a_spam_spike(pg):
+    from engine import seed_test
+    sender_kit.flags(pg, dry="false", send="false")
+    sid = add_sender(pg, "spam@gmail.com", status="ACTIVE", key=sender_kit.KEY)
+    for i in range(6):
+        seed_test.record_placement(pg, sid, "x.example", "SPAM", f"<s{i}@x>")
+    out = recovery_warmup.run(Tracker(pg), now=NOW, key=sender_kit.KEY, env=ENV, smtp_factory=None,
+                              rng=random.Random(1), imap_factory=lambda *a, **k: (_ for _ in ()).throw(OSError()))
+    assert out["placement"]["paused"] == 1
+    assert pg.execute("SELECT status FROM sender_accounts WHERE id = %s", (sid,)).fetchone()[0] == "AUTO_PAUSED"
