@@ -8,7 +8,7 @@ Mailboxes are opened with a random 15-45 s pause between them.
 import random
 from email.utils import parseaddr
 
-from engine import seed_test, warmup_reply
+from engine import ops_events, seed_test, warmup_reply
 from engine.jitter import Jitter
 from engine.warmup import TOKEN_HEADER, is_warmup_message
 from inbox.imap_fetch import ImapBox
@@ -65,7 +65,9 @@ def record(conn, seen, now, rng=None, tenant_id="agency_self"):
             if hit["from"] not in ids:
                 continue
             made = seed_test.record_placement(conn, ids[hit["from"]], hit["from"].split("@")[-1],
-                                              hit["placement"], hit["mid"])
+                                              hit["placement"], hit["mid"], hit["rescued"])
             new += made is not None
+            if made is not None and hit["rescued"]:
+                ops_events.emit(conn, "recovery_warmup", "spam_rescued", 1, ids[hit["from"]], tenant_id)
             queued += warmup_reply.enqueue(conn, receiver_id, hit, now, rng, tenant_id)
     return new, queued

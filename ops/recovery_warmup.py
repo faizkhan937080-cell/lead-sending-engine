@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 
 from core.logger import fail, get_logger
 from db.connection import connect
-from engine import dispatch, health_pause, placement_probe, recovery, warmup, warmup_reply
+from engine import dispatch, ops_events, health_pause, placement_probe, recovery, warmup, warmup_reply
 from engine.jitter import Jitter
 from engine.session import session
 from safety.kill_switch import is_global_send_enabled, read_flag
@@ -31,6 +31,9 @@ def _placement_step(connect_fn, tenant_id, now, key, env, imap_factory, rng, jit
     with session(connect_fn, tenant_id) as conn:
         new, queued = placement_probe.record(conn, seen, now, rng, tenant_id)
         paused = health_pause.sweep(conn, now, tenant_id)
+        ops_events.emit(conn, "recovery_warmup", "placement_scan", new, tenant_id=tenant_id)
+        for sender_id in paused:
+            ops_events.emit(conn, "recovery_warmup", "auto_paused", 1, sender_id, tenant_id)
     return {"new": new, "replies_queued": queued, "failed": failed, "paused": len(paused)}
 
 
@@ -68,6 +71,8 @@ def run(connect_fn, tenant_id="agency_self", *, now=None, key=None, env=None, sm
     failed, sent_rows = _send_all(queued, key, smtp_factory, jitter)
     with session(connect_fn, tenant_id) as conn:
         warmup_reply.mark_sent(conn, sent_rows, now)
+        ops_events.emit(conn, "recovery_warmup", "warmup_round", done.get("sent", 0) - failed, tenant_id=tenant_id)
+        ops_events.emit(conn, "recovery_warmup", "replies_sent", len(sent_rows), tenant_id=tenant_id)
     out["warmup"] = {**done, "failed": failed, "replies": len(sent_rows)}
     return out
 

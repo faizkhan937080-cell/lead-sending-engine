@@ -1,21 +1,28 @@
 /** Screen 1: Command Center + Live Speed + Diagnostics (DS1, SD7, SD8, SD9, SD18, SD19). */
 import { Bars } from "@/components/Bars";
+import { AngleBoard } from "@/components/AngleBoard";
 import { Diagnostics } from "@/components/Diagnostics";
 import { KillSwitch } from "@/components/KillSwitch";
+import { KpiStrip } from "@/components/KpiStrip";
+import { OpsFeed } from "@/components/OpsFeed";
 import { SyncNow } from "@/components/SyncNow";
+import { TrendBars } from "@/components/TrendBars";
 import { Card, Chip, Page, Stat, when } from "@/components/ui";
 import { currentActor } from "@/lib/auth/current";
+import { loadAnalytics } from "@/lib/queries/analytics";
+import { loadOps } from "@/lib/queries/ops";
 import { loadOverview } from "@/lib/queries/overview";
 
 export default async function CommandCenter() {
   const { tenant } = await currentActor();
-  const o = await loadOverview(tenant);
+  const [o, a, ops] = await Promise.all([loadOverview(tenant), loadAnalytics(tenant), loadOps(tenant)]);
   const m = o.metrics;
   const cap = ((m.mailboxes ?? []) as { daily_cap: number }[]).reduce((a, b) => a + (b.daily_cap || 0), 0);
   const eta = m.eta_completion_ist ? String(m.eta_completion_ist) : "n/a";
   return (
     <Page title="Command Center" sub={`Numbers as of ${when(o.rolledUpAt)}. Press Refresh to reload.`}>
       <Diagnostics checks={o.checks} />
+      <KpiStrip k={a.kpi} />
       <div className="grid gap-3 sm:grid-cols-3">
         <Card title="Sending"><KillSwitch enabled={Boolean(o.flags.GLOBAL_SEND_ENABLED)} />
           <div className="mt-3 flex flex-wrap gap-2">
@@ -37,6 +44,11 @@ export default async function CommandCenter() {
         <Stat label="Today vs cap" value={`${m.emails_sent_today ?? 0} / ${cap}`} hint="all mailboxes" />
         <Stat label="All-time sent" value={o.allTimeSent} hint={`ETA ${eta} IST`} />
       </div>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Card title="Sending and replies trend"><TrendBars days={a.days} /></Card>
+        <Card title="Copy Brain angle leaderboard"><AngleBoard angles={a.angles} /></Card>
+      </div>
+      <Card title="Live operations and cron heartbeat"><OpsFeed runs={ops.runs} log={ops.log} /></Card>
       <div className="grid gap-3 lg:grid-cols-2">
         <Card title="Country split (last 14 days)">
           <div className="grid grid-cols-3 gap-2">
