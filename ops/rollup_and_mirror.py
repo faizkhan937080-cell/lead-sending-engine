@@ -8,7 +8,7 @@ import os
 import sys
 from datetime import datetime, timezone
 
-from analytics import copy_brain, health_metrics, traffic
+from analytics import copy_brain, health_metrics, ml_capture, traffic
 from core.logger import fail, get_logger
 from db.connection import connect
 from engine.session import session
@@ -65,6 +65,7 @@ def main(env=None, connect_fn=connect, spreadsheet=None):
     except Exception as exc:
         fail("ops.rollup_and_mirror", exc)
         return 1
+    ml_capture.safe_sweep(connect_fn, env.get("TENANT_ID", "agency_self"), env)
     log.info("rollup done", **out)
     return 0
 

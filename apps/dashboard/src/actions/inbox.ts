@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { currentActor, guarded } from "../lib/auth/current";
 import { loadTimeline } from "../lib/queries/inbox";
+import { recordFeedback } from "../lib/ml-feedback";
 import { wakeWorker } from "../lib/services/commands";
 import * as inbox from "../lib/services/inbox";
 import * as people from "../lib/services/inbox-people";
@@ -16,8 +17,12 @@ const done = async <T extends { code: string }>(out: T, wake = false): Promise<T
 
 export const approveAndSend = async (id: number, msgId: string) =>
   done(await guarded((a) => runMutation(a, "APPROVE_SEND", String(id), (c) => inbox.approveSend(c, a, id, msgId))), true);
-export const sendHumanReply = async (id: number, draft: inbox.ReplyDraft) => {
-  const out = await guarded((a) => runMutation(a, "SEND_REPLY", String(id), (c) => inbox.sendReply(c, a, id, draft)));
+export const sendHumanReply = async (id: number, draft: inbox.ReplyDraft, info?: { template?: string; edited?: boolean }) => {
+  const out = await guarded(async (a) => {
+    const o = await runMutation(a, "SEND_REPLY", String(id), (c) => inbox.sendReply(c, a, id, draft));
+    await recordFeedback(a, { source: "INBOX_REPLY", action: "sent", template: info?.template, edited: info?.edited, meta: { code: o.code } });
+    return o;
+  });
   const woke = out.code === "QUEUED" ? await wakeWorker() : false;       // minutes, not the 15-minute schedule, when the token exists
   revalidatePath("/inbox");
   return { code: out.code, woke };

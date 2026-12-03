@@ -10,6 +10,7 @@ import smtplib
 import time
 from datetime import datetime, timezone
 
+from analytics import ml_capture
 from core.logger import fail, get_logger
 from db.connection import connect
 from engine import dispatch, ops_events, health_pause, placement_probe, recovery, warmup, warmup_reply
@@ -84,6 +85,7 @@ def main(env=None, connect_fn=connect):
     except Exception as exc:
         fail("ops.recovery_warmup", exc)
         return 1
+    ml_capture.safe_sweep(connect_fn, env.get("TENANT_ID", "agency_self"), env)
     log.info("recovery and warm-up done", recovered=sum(out["recovery"].values()),
              warmed=out["warmup"].get("sent", 0) if isinstance(out["warmup"], dict) else 0)
     return 0

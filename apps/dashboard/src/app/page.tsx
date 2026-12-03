@@ -7,6 +7,7 @@ import { ActivityFeed } from "@/components/ActivityFeed";
 import { FleetSummary } from "@/components/FleetSummary";
 import { FunnelCard } from "@/components/FunnelCard";
 import { HealthChecks } from "@/components/HealthChecks";
+import { MoatCard } from "@/components/MoatCard";
 import { MasterBar } from "@/components/MasterBar";
 import { KillSwitch } from "@/components/KillSwitch";
 import { KpiStrip } from "@/components/KpiStrip";
@@ -20,11 +21,12 @@ import { loadAnalytics } from "@/lib/queries/analytics";
 import { loadOps } from "@/lib/queries/ops";
 import { loadCommand } from "@/lib/queries/command";
 import { loadOverview } from "@/lib/queries/overview";
+import { loadMoat } from "@/lib/queries/ml-moat";
 import { loadNtfy } from "@/lib/queries/ntfy-status";
 
 export default async function CommandCenter() {
   const { tenant } = await currentActor();
-  const [o, a, ops, backups, cc, ntfy] = await Promise.all([loadOverview(tenant), loadAnalytics(tenant), loadOps(tenant), loadBackups(tenant), loadCommand(tenant), loadNtfy(tenant)]);
+  const [o, a, ops, backups, cc, ntfy, moat] = await Promise.all([loadOverview(tenant), loadAnalytics(tenant), loadOps(tenant), loadBackups(tenant), loadCommand(tenant), loadNtfy(tenant), loadMoat(tenant).catch(() => null)]);
   const m = o.metrics;
   const cap = ((m.mailboxes ?? []) as { daily_cap: number }[]).reduce((a, b) => a + (b.daily_cap || 0), 0);
   const eta = m.eta_completion_ist ? String(m.eta_completion_ist) : "n/a";
@@ -38,6 +40,7 @@ export default async function CommandCenter() {
         <Card title="Fleet health summary"><FleetSummary f={cc.fleet} /></Card>
         <Card title="Live activity (last 20)"><ActivityFeed feed={cc.feed} /></Card>
       </div>
+      {moat && <Card title="Data Learning & Moat"><MoatCard m={moat} /></Card>}
       <KpiStrip k={a.kpi} />
       <div className="grid gap-3 sm:grid-cols-3">
         <Card title="Sending"><KillSwitch enabled={Boolean(o.flags.GLOBAL_SEND_ENABLED)} />
