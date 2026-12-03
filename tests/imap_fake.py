@@ -37,7 +37,23 @@ class FakeImap:
         return self.folders[self.cur]
 
     def uid(self, cmd, *args):
+        if cmd == "COPY":
+            return self._copy(int(args[0]), args[1].strip('"'))
+        if cmd == "STORE":
+            self.deleted = getattr(self, "deleted", set()) | {(self.cur, int(args[0]))}
+            return "OK", [b""]
         return self._search(*args) if cmd == "SEARCH" else self._fetch(*args)
+
+    def _copy(self, uid, folder):
+        raw, labels = next((r, lab) for u, r, lab in self._msgs() if u == uid)
+        self.add(folder, max([u for u, _, _ in self.folders.get(folder, [])] + [0]) + 1, raw, labels)
+        return "OK", [b""]
+
+    def expunge(self):
+        gone = getattr(self, "deleted", set())
+        self.folders[self.cur] = [m for m in self._msgs() if (self.cur, m[0]) not in gone]
+        self.deleted = set()
+        return "OK", [b""]
 
     def _search(self, _charset, criteria):
         uids = [m[0] for m in self._msgs()]

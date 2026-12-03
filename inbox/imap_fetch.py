@@ -86,6 +86,17 @@ class ImapBox:
             return None
         return self._search(f'HEADER {header} "{value}"')
 
+    def rescue(self, uid):
+        """Not-Spam rescue: copy one message from Spam to INBOX, then remove it from Spam. True when done."""
+        name = self.names.get("spam")
+        if not name or self.imap.select(f'"{name}"')[0] != "OK":
+            return False
+        if self.imap.uid("COPY", str(uid), f'"{self.names["inbox"]}"')[0] != "OK":
+            return False
+        self.imap.uid("STORE", str(uid), "+FLAGS", "(\\Deleted)")
+        self.imap.expunge()
+        return True
+
     def append_draft(self, raw_bytes, now):
         name = self.names["drafts"]
         status, data = self.imap.append(f'"{name}"', "\\Draft", None, raw_bytes)

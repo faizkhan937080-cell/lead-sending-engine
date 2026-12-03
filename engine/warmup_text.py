@@ -57,3 +57,21 @@ def compose(rng, sender_name, peer_name, used=None):
                 used.add((subject, body))
             return subject, body
     return subject, body
+
+
+REPLIES = (
+    "{Thanks|Thank you}, {got it|received}. {Sounds good|That works for me}.",
+    "{Appreciate it|Thanks for sending this}. I will {take a look|go through it} {today|shortly}.",
+    "{Noted|Understood}. {Talk soon|Speak soon}.",
+    "{Got your note|Read your message}. {All fine on my side|No issues from me}.",
+    "Thanks, that {helps|is clear}. {Will confirm tomorrow|Let me know if anything changes}.",
+)
+
+
+def reply_body(rng, sender_name):
+    """1-2 short lines, a different mix each time."""
+    from copy_engine.spintax import render
+    lines = [render(rng.choice(REPLIES), {}, rng.random())]
+    if rng.random() < 0.4:
+        lines.append(render(rng.choice(CLOSERS), {}, rng.random()))
+    return f"{' '.join(lines)}\n\n{_first(sender_name)}"

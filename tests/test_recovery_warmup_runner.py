@@ -12,7 +12,7 @@ ENV = {"WARMUP_HMAC_KEY": "unit-test-key"}
 
 def go(pg, smtp):
     return recovery_warmup.run(Tracker(pg), now=NOW, key=sender_kit.KEY, env=ENV, smtp_factory=smtp,
-                               rng=random.Random(1))
+                               rng=random.Random(1), sleep=lambda s: None)
 
 
 def test_warm_up_is_skipped_while_sending_is_off(pg):
@@ -49,6 +49,6 @@ def test_runner_stores_placement_and_auto_pauses_a_spam_spike(pg):
     for i in range(6):
         seed_test.record_placement(pg, sid, "x.example", "SPAM", f"<s{i}@x>")
     out = recovery_warmup.run(Tracker(pg), now=NOW, key=sender_kit.KEY, env=ENV, smtp_factory=None,
-                              rng=random.Random(1), imap_factory=lambda *a, **k: (_ for _ in ()).throw(OSError()))
+                              rng=random.Random(1), sleep=lambda s: None, imap_factory=lambda *a, **k: (_ for _ in ()).throw(OSError()))
     assert out["placement"]["paused"] == 1
     assert pg.execute("SELECT status FROM sender_accounts WHERE id = %s", (sid,)).fetchone()[0] == "AUTO_PAUSED"
