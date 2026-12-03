@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { AuthError } from "../lib/auth/cf-jwt";
 import { currentActor, guarded } from "../lib/auth/current";
 import { addSenderFlow } from "../lib/services/add-sender-flow";
+import { wakeWorker } from "../lib/services/commands";
+import { queueSenderChange } from "../lib/services/sender-command";
 import { runMutation } from "../lib/services/outcome";
 import * as senders from "../lib/services/senders";
 
@@ -21,3 +23,10 @@ export const setLimit = async (id: number, requested: number) =>
   guarded((a) => runMutation(a, "SET_LIMIT", String(id), (c) => senders.setLimit(c, id, requested))).then((o) => (revalidatePath("/fleet"), o));
 export const pauseSender = async (id: number, pause: boolean) =>
   guarded((a) => runMutation(a, pause ? "PAUSE_SENDER" : "RESUME_SENDER", String(id), (c) => senders.pauseResume(c, id, pause))).then((o) => (revalidatePath("/fleet"), o));
+
+export async function changeSender(id: number, status: string | null, cap: number | null) {
+  const out = await guarded((a) => queueSenderChange(a, Number(id), status, cap));
+  if (out.code === "QUEUED") await wakeWorker();
+  revalidatePath("/fleet");
+  return out;
+}

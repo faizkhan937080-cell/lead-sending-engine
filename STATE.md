@@ -1,6 +1,6 @@
 # STATE.md - live status (update in every code/workflow/config PR)
 
-Last updated: 2026-12-02 | Branch: main (see 'Live state' at the end)
+Last updated: 2026-12-03 | Branch: main (see 'Live state' at the end)
 
 ## Status
 - PR #1 Foundation, PR #2 Sync + Safety (waits for the owner approval line), PR #3 Copy + Sender +
@@ -73,4 +73,5 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
   1. Checked 2026-12-03 from rollup_mirror run env: the 4 secrets are set and ENABLE_ROLLUP_MIRROR is true; variable BUSINESS_ADDRESS is still EMPTY (owner must set it). ENABLE_* true (jobs ran): DASHBOARD_COMMANDS, IMAP_WATCHER, WARMUP_RECOVERY, REVERSE_DNC, BACKUP (restore_test failed: no backup found). ENABLE_HEALTH_DIGEST is off. PR #16 adds sync/sender/sticky_hold workflows (variables ENABLE_SYNC, ENABLE_SENDER, ENABLE_STICKY_HOLD not set yet).
   2. Use Records > Add to Suppression for itcodlab.com (DOMAIN) and VIP domains. Built in PR #14: tenant scoped, queued to dashboard_commands, run by ops/suppression_command.py, audited (scope + result only); free-mail domains are rejected twice (form + worker). The free-mail list is copied into src/lib/generated/freemail.ts by bootstrap; edit config/freemail_domains.txt, then run `npm run bootstrap`.
   3. Run Sync + rollup + one DRY_RUN cycle until all 8 checks are green.
+- PR #18 (migration 008): Mailboxes > "Change status / cap" (INCUBATION, WARMUP, ACTIVE, STANDBY + cap) queues SET_SENDER; ops/sender_command.py clamps the cap with safety_guard (SD3), skips AUTH_PAUSED / THROTTLE_COOLDOWN, audits old -> new in admin_audit_log. No dashboard switch for DRY_RUN or GLOBAL_SEND_ENABLED on purpose (CLAUDE.md rule 3): the owner changes them in Neon. Backup: overwrites the oldest owner-made `lse-backup-slot-N` file in Backups/ (else creates a file); a Drive 403 now logs its short reason.
 - Also: official logo SVG not supplied (BrandLogo.tsx is a stand-in). SD12 (PR #11) sends Pricing Chase +3/+7d and Nurture 30/60/90d as touches 211+ through the normal L1-L9 path; the exact L6 reason is stored in outreach_messages.copy_error_reason (migration 006).

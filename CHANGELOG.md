@@ -86,3 +86,7 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 ## PR #17 - 2026-12-03 - Cron schedules and backup order (owner's PR #16 spec)
 - Changed: sync.yml daily 00:00 UTC (sync_bridge then reverse_dnc); sender.yml crons 17 13,14,15 and 43 4,5,6 UTC; sticky_hold.yml every 6h at :37. Gates, workflow_dispatch and cancel-in-progress: false unchanged.
 - Changed: backup.yml is one job: db.backup always runs first, db.restore_test runs after it on the monthly schedule. Backup files stay flat in Backups/ with the date in the name. safety/ untouched.
+
+## PR #18 - 2026-12-03 - Sender status/cap control and backup 403 reason
+- Added: migration 008 + ops/sender_command.py (SET_SENDER) and the Mailboxes status/cap control, clamped to the SD3 ceiling in the page action and in the worker, audited old -> new. DRY_RUN / GLOBAL_SEND_ENABLED stay owner-only (rule 3). safety/ untouched.
+- Changed: db.backup overwrites the oldest owner-made lse-backup-slot-N file (Drive bills the file owner), falls back to a new file; Drive errors log a letters-only reason. Lists sort by modifiedTime.

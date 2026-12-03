@@ -2,6 +2,7 @@
 import { AddSenderModal } from "@/components/AddSenderModal";
 import { Spark } from "@/components/Bars";
 import { SenderControls } from "@/components/SenderControls";
+import { SenderStatusControl } from "@/components/SenderStatusControl";
 import { Card, Chip, Empty, Page } from "@/components/ui";
 import { currentActor } from "@/lib/auth/current";
 import { dnsFor } from "@/lib/mail/dns-cache";
@@ -33,6 +34,7 @@ export default async function Fleet() {
               {!dns[s.domain] && <span className="text-xs text-mute">DNS: free Gmail domain</span>}
             </div>
             <div className="mt-3"><SenderControls id={s.id} status={s.status} limit={s.daily_limit} ceiling={s.ceiling} /></div>
+            <div className="mt-3"><SenderStatusControl id={s.id} status={s.status} limit={s.daily_limit} ceiling={s.ceiling} /></div>
           </Card>
         ))}
       </div>
