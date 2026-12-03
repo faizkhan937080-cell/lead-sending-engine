@@ -40,8 +40,9 @@ def test_runs_twice_with_zero_errors_and_makes_20_tables(conn):
              "009_autopause_placement.sql", "010_warmup_reply_queue.sql",
              "011_verified_placement.sql"]
     assert migrate.run(conn) == names
-    assert migrate.run(conn) == names
-    assert count_tables(conn) == 21  # 18 + inbox_seen (PR #4) + dashboard_commands (PR #5)
+    assert migrate.run(conn) == []                        # recorded files are skipped
+    assert migrate.run(conn, replay=True) == names        # and every file is still safe to re-run
+    assert count_tables(conn) == 22  # 18 + inbox_seen (PR #4) + dashboard_commands (PR #5)
     assert scalar(conn, "SELECT count(*) FROM system_config") == 5
 
 
@@ -117,3 +118,14 @@ def test_rls_isolates_tenants_for_a_normal_role(conn):
         conn.execute("RESET ROLE")
         conn.execute(f"DROP OWNED BY {role}")
         conn.execute(f"DROP ROLE {role}")
+
+
+def test_live_database_with_newer_command_rows_is_baselined_not_replayed(conn):
+    """The old blocker: dashboard_commands rows newer than 006's CHECK made a full replay fail."""
+    migrate.run(conn)
+    conn.execute("DELETE FROM schema_migrations")                 # a live DB from before the tracker existed
+    conn.execute("INSERT INTO dashboard_commands (command, action_uuid, actor_email) "
+                 "VALUES ('SET_SENDER', gen_random_uuid(), 'owner')")
+    assert migrate.run(conn) == []                                # baselined, nothing replayed, no error
+    assert scalar(conn, "SELECT count(*) FROM schema_migrations") == len(migrate.list_migrations())
+    assert scalar(conn, "SELECT count(*) FROM dashboard_commands") == 1
