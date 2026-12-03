@@ -20,7 +20,7 @@ export function MailboxDetail({ s, d, h, dns }: { s: S; d: D; h: Health; dns?: D
       <GraduationMeter h={h} />
       <dl className="grid grid-cols-2 gap-2 text-center sm:grid-cols-3">
         {([["Sent today / cap", `${s.daily_sent_utc} / ${s.cap}`], ["Total sent", d.totalSent], ["Inbox %", d.inboxPct === null ? "n/a" : `${d.inboxPct}%`], ["Spam rate", d.spamPct === null ? "n/a" : `${d.spamPct}%`], ["Bounce 14d", `${s.bouncePct}%`], ["Reply rate", `${d.replyPct}%`]] as [string, string | number][]).map(([k, v]) => (
-          <div key={k} className="rounded-lg bg-white/60 p-2"><dt className="text-xs text-mute">{k}</dt><dd className="text-sm font-semibold">{v}</dd></div>
+          <div key={k} className="rounded-xl bg-slate-50 p-2"><dt className="text-xs text-mute">{k}</dt><dd className="text-sm font-semibold">{v}</dd></div>
         ))}
       </dl>
       <p className="text-xs text-mute">Last IMAP check {d.lastCheck ? when(d.lastCheck) : "n/a"}</p>

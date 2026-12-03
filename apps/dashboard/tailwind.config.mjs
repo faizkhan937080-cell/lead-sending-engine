@@ -3,9 +3,13 @@ export default {
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
-      colors: { ink: "#1D1D1F", mute: "#6E6E73", paper: "#F5F5F7", blue: "#0071E3", red: "#E11D48", alert: "#FF3131" },
-      fontFamily: { sans: ['-apple-system', '"SF Pro Text"', '"Inter"', '"Segoe UI"', "system-ui", "sans-serif"] },
-      boxShadow: { glass: "0 1px 0 rgba(255,255,255,.9) inset, 0 8px 28px rgba(29,29,31,.07)" },
+      colors: { ink: "#0F172A", mute: "#475569", paper: "#F8FAFC", line: "#E2E8F0", blue: "#2563EB", indigo: "#1D4ED8", red: "#E11D48", alert: "#E11D48" },
+      fontFamily: {
+        sans: ["var(--font-body)", "Inter", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "Plus Jakarta Sans", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "JetBrains Mono", "ui-monospace", "monospace"],
+      },
+      boxShadow: { glass: "0 1px 2px rgba(15,23,42,.05)", pop: "0 10px 30px rgba(15,23,42,.12)" },
       borderRadius: { card: "12px" },
     },
   },

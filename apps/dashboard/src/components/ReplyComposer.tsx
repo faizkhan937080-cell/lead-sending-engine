@@ -39,7 +39,7 @@ export function ReplyComposer({ id, from, to, senderName, subject: first, locked
       <textarea className="field min-h-[180px] w-full" maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} aria-label="Reply text" placeholder="Type your reply" />
       <Dropdown align="left" label="Reply Templates" items={REPLY_TEMPLATES.map((t) => ({ label: t.label, onSelect: () => { const f = fillTemplate(t.id, senderName); setBody(f); setFilled(f); setTpl(t.id); setSig(false); } }))} />
       <label className="flex items-center gap-2 text-xs text-mute"><input type="checkbox" checked={sig} onChange={(e) => setSig(e.target.checked)} />Add sign-off{senderName ? `: Best, ${firstName(senderName)}` : ""}</label>
-      {sig && senderName && <p className="whitespace-pre-wrap rounded-lg bg-white/60 p-2 text-xs text-mute">{text.slice(-200)}</p>}
+      {sig && senderName && <p className="whitespace-pre-wrap rounded-xl bg-slate-50 p-2 text-xs text-mute">{text.slice(-200)}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <button className="btn-primary" disabled={!body.trim() || busy} onClick={() => setAsk(true)}>Send Reply</button>
         {view && <Chip tone={view.label === "Sent" ? "ok" : view.label === "Failed" ? "fail" : "warn"}>{view.label}{view.label === "Sent" && view.at ? ` at ${when(view.at)}` : ""}</Chip>}

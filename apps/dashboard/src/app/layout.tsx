@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { fontVars } from "./fonts";
 import { CopilotLauncher } from "@/components/CopilotLauncher";
 import { TopNav } from "@/components/TopNav";
 import { currentActor } from "@/lib/auth/current";
@@ -35,7 +36,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={fontVars}>
       <body><Shell>{children}</Shell></body>
     </html>
   );

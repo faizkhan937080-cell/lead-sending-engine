@@ -68,5 +68,5 @@ export function FleetTable({ rows }: { rows: FleetRow[] }) {
 }
 
 function FragmentRow({ r, open, children }: { r: FleetRow; open: boolean; children: ReactNode }) {
-  return (<><tr className="border-t border-ink/5">{children}</tr>{open && <tr className="border-t border-ink/5 bg-white/40"><td colSpan={6}>{r.detail}</td></tr>}</>);
+  return (<><tr className="border-t border-line">{children}</tr>{open && <tr className="border-t border-line bg-slate-50"><td colSpan={6}>{r.detail}</td></tr>}</>);
 }

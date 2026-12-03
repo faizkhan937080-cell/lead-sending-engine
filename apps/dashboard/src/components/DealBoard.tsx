@@ -44,7 +44,7 @@ export function DealBoard({ deals }: { deals: Deal[] }) {
         </div>
       ) : (
         <div className="glass overflow-x-auto"><table className="w-full min-w-[520px]"><thead><tr><th className="th">Deal</th><th className="th">Stage</th><th className="th">Value</th><th className="th">Source</th><th className="th">Angle</th></tr></thead>
-          <tbody>{deals.map((d) => <tr key={d.id} className="border-t border-ink/5"><td className="td">{d.company_name ?? d.full_name}</td><td className="td">{d.deal_stage.replace("_", " ")}</td><td className="td">{money(d.amount, d.deal_currency)}</td><td className="td">{d.source_platform ?? "-"}</td><td className="td">{d.angle ?? "-"}</td></tr>)}</tbody></table></div>
+          <tbody>{deals.map((d) => <tr key={d.id} className="border-t border-line"><td className="td">{d.company_name ?? d.full_name}</td><td className="td">{d.deal_stage.replace("_", " ")}</td><td className="td">{money(d.amount, d.deal_currency)}</td><td className="td">{d.source_platform ?? "-"}</td><td className="td">{d.angle ?? "-"}</td></tr>)}</tbody></table></div>
       )}
     </div>
   );

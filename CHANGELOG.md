@@ -176,3 +176,8 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 ## PR #35 - 2026-12-04 - Gemini primary, saved chat, Listen button
 - Changed: provider order is Gemini (GEMINI_MODEL, default gemini-2.5-flash, then gemini-2.0-flash), then Groq gpt-oss-120b/20b, then the built-in summary; PII scrubbing unchanged.
 - Added: chat history kept in localStorage (key lse_copilot_chat_v1, last 50, hydrated after mount) with a Clear Chat button and quick confirm; a Listen / Stop button under every assistant reply using the free browser speechSynthesis (markdown and links stripped, hi-IN for Devanagari, else en-IN; stops on new play, Clear and close).
+
+## PR #36 - 2026-12-04 - Natural voice, chat polish, agency theme
+- Added: /api/copilot/tts (free Edge neural voices en-IN Neerja, hi-IN Swara, en-US Aria; text scrubbed, 1500-char cap, cacheable MP3; 502 fallback flag when unavailable); lib/speech-text.ts (sanitizeForSpeech), speech-voice.ts (best browser voice ranking, avoids David/Zira), speech-player.ts (neural first, silent browser fallback, sentence chunks); Voice Settings popover (style, 0.9x/1x/1.15x); Play/Pause/Stop, Copy and thumbs bar; safe Markdown for AI replies.
+- Changed: next/font Plus Jakarta Sans, Inter, JetBrains Mono; unified light theme tokens, styled selects/checkboxes/scrollbars/tables/KPI cards, sticky nav with active pill. tests/test_dashboard_rules.py exempts only lib/copilot/edge-tts.ts from the WebSocket ban (server side, one socket per voice request).
+- Safety: dashboard only; no engine, schema or safety/ change; 0 leads APPROVED.

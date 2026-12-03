@@ -3,7 +3,7 @@ import { Chip } from "./ui";
 
 export type Msg = { at: string | Date; from: string | null; to: string | null; subject: string; body: string; kind: "US" | "LEAD" | "YOU"; label: string };
 const stamp = (v: string | Date) => new Date(v).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "medium" });
-const TONE = { US: "bg-white/70", LEAD: "bg-blue/10", YOU: "bg-ok/10" } as const;
+const TONE = { US: "bg-white", LEAD: "bg-blue/10", YOU: "bg-ok/10" } as const;
 
 export function ThreadView({ thread }: { thread: Msg[] }) {
   if (!thread.length) return <p className="text-sm text-mute">No messages yet.</p>;
