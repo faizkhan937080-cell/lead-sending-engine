@@ -117,3 +117,8 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 ## PR #23 - 2026-12-04 - Strict graduation gate
 - Added: engine/graduation.py (>= 10 live checks over >= 14 days, >= 95% PRIMARY in the latest 20, warmup_day >= 14).
 - Removed: warmup.should_graduate with its "fewer than 3 tests passes" and "day 21 always passes" loopholes. Missing data keeps a mailbox in WARMUP. Tests rewritten. safety/ untouched.
+
+## PR #24 - 2026-12-04 - Stateless cloud two-way peer warm-up
+- Added: migration 010 (warmup_reply_queue, RLS), engine/jitter.py, engine/warmup_reply.py, ImapBox.rescue (Spam -> INBOX), warmup_text.reply_body, tests/test_warmup_reply.py.
+- Changed: engine/placement_probe.py (rescue + queue replies), ops/recovery_warmup.py (due replies sent threaded after the DB session, jitter between logins), recovery_warmup.yml timeout 10 -> 20 min, tests/imap_fake.py.
+- safety/ untouched.

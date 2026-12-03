@@ -37,10 +37,10 @@ def count_tables(conn):
 def test_runs_twice_with_zero_errors_and_makes_20_tables(conn):
     names = ["001_init_schema.sql", "002_sync_safety.sql", "003_warmup.sql", "004_inbox.sql",
              "005_dashboard.sql", "006_polish.sql", "007_suppression_command.sql", "008_sender_command.sql",
-             "009_autopause_placement.sql"]
+             "009_autopause_placement.sql", "010_warmup_reply_queue.sql"]
     assert migrate.run(conn) == names
     assert migrate.run(conn) == names
-    assert count_tables(conn) == 20  # 18 + inbox_seen (PR #4) + dashboard_commands (PR #5)
+    assert count_tables(conn) == 21  # 18 + inbox_seen (PR #4) + dashboard_commands (PR #5)
     assert scalar(conn, "SELECT count(*) FROM system_config") == 5
 
 

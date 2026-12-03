@@ -18,7 +18,7 @@ jobs:
   run:
     if: ${{ vars.ENABLE_WARMUP_RECOVERY == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       FERNET_MASTER_KEY: ${{ secrets.FERNET_MASTER_KEY }}
