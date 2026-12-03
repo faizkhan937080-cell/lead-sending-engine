@@ -2,9 +2,10 @@
 /** Copilot chat (PR #33). One job: quick prompts, text and voice input, answers with thumbs up / down and optional speech. Read-only helper. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { rateCopilot } from "@/actions/copilot";
+import { clearChat, loadChat, saveChat, type Turn } from "@/lib/copilot-store";
+import { play, speechSupported, stop as stopSpeech } from "@/lib/speech";
 import { useVoice } from "./useVoice";
 
-type Turn = { role: "user" | "assistant"; content: string; provider?: string; rated?: number };
 const CHIPS = ["Abhi system ka status kya hai?", "Warm-up progress aur graduation kitna bacha hai?", "Koi mailbox spam ya pause mein hai?", "Aaj kya-kya hua aur kya pending hai?"];
 
 export function CopilotPanel({ onClose }: { onClose: () => void }) {
@@ -12,7 +13,13 @@ export function CopilotPanel({ onClose }: { onClose: () => void }) {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [ai, setAi] = useState<boolean | null>(null);
+  const [ready, setReady] = useState(false), [confirmClear, setConfirmClear] = useState(false);
+  const [playing, setPlaying] = useState<number | null>(null), [canSpeak, setCanSpeak] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { setTurns(loadChat()); setCanSpeak(speechSupported()); setReady(true); return () => stopSpeech(); }, []);
+  useEffect(() => { if (ready) saveChat(turns); }, [turns, ready]);
+  const listen = (i: number) => { if (playing === i) { stopSpeech(); setPlaying(null); return; } setPlaying(i); if (!play(turns[i].content, () => setPlaying((p) => (p === i ? null : p)))) setPlaying(null); };
+  const clear = () => { stopSpeech(); setPlaying(null); clearChat(); setTurns([]); setConfirmClear(false); };
   const send = useCallback(async (text: string, history: Turn[]) => {
     const t = text.trim(); if (!t || busy) return;
     const next: Turn[] = [...history, { role: "user", content: t }];
@@ -35,6 +42,9 @@ export function CopilotPanel({ onClose }: { onClose: () => void }) {
         <div className="min-w-0"><h2 className="text-sm font-semibold">System AI</h2>
           <p className="text-xs text-mute">{ai === false ? "Built-in summary. Add GROQ_API_KEY (or GEMINI_API_KEY) to unlock full chat." : "Read-only. It cannot change anything or send mail."}</p></div>
         <div className="flex gap-1">
+          {turns.length > 0 && (confirmClear
+            ? <><button className="btn-ghost min-h-[36px] px-2 text-xs text-red" onClick={clear}>Delete chat?</button><button className="btn-ghost min-h-[36px] px-2 text-xs" onClick={() => setConfirmClear(false)}>Keep</button></>
+            : <button className="btn-ghost min-h-[36px] px-2 text-xs" onClick={() => setConfirmClear(true)}>Clear Chat</button>)}
           <button className="btn-ghost min-h-[36px] px-2 text-xs" aria-pressed={voice.speak} onClick={() => voice.setSpeak(!voice.speak)}>{voice.speak ? "Voice on" : "Voice off"}</button>
           <button className="btn-ghost min-h-[36px] px-3" onClick={onClose} aria-label="Close">✕</button></div>
       </header>
@@ -44,6 +54,7 @@ export function CopilotPanel({ onClose }: { onClose: () => void }) {
           <div key={i} className={t.role === "user" ? "ml-8 rounded-xl bg-blue/10 p-2" : "mr-4 rounded-xl bg-white/70 p-2"}>
             <p className="whitespace-pre-wrap break-words">{t.content}</p>
             {t.role === "assistant" && <div className="mt-1 flex items-center gap-1 text-xs text-mute"><span>{t.provider}</span>
+              {canSpeak && <button aria-label={playing === i ? "Stop listening" : "Listen to this reply"} aria-pressed={playing === i} className="btn-ghost min-h-[28px] px-2 text-xs" onClick={() => listen(i)}>{playing === i ? "■ Stop" : "🔊 Listen"}</button>}
               <button aria-label="Helpful" disabled={t.rated !== undefined} className={`px-1 ${t.rated === 1 ? "text-ok" : ""}`} onClick={() => rate(i, 1)}>👍</button>
               <button aria-label="Not helpful" disabled={t.rated !== undefined} className={`px-1 ${t.rated === -1 ? "text-red" : ""}`} onClick={() => rate(i, -1)}>👎</button></div>}
           </div>

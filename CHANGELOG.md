@@ -172,3 +172,7 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 ## PR #34 - 2026-12-04 - Data Moat ML warehouse
 - Added: migration 018 with 3 anonymized, schema-versioned, RLS tables (ml_outreach_outcomes, ml_deliverability_snapshots, ml_human_feedback); analytics/ml_capture.py (salted HMAC hashes, idempotent keys, never raises) run after recovery_warmup, sender_run, imap_watcher and rollup_and_mirror; dashboard feedback capture for inbox replies (template + edited flag), copy edits and Copilot thumbs (lib/ml-feedback.ts, scrubbed metadata); Command Center "Data Learning & Moat" card with live PII-free badge; /api/ml-export (JSONL, anonymized columns only); the 3 tables join the 48h backup; docs/DATA_MOAT_SCHEMA.md.
 - Safety: no raw email, name, domain, subject or body in any ml_* row; an ML failure never fails sending, warm-up or the mirror; safety/ untouched; 0 leads APPROVED.
+
+## PR #35 - 2026-12-04 - Gemini primary, saved chat, Listen button
+- Changed: provider order is Gemini (GEMINI_MODEL, default gemini-2.5-flash, then gemini-2.0-flash), then Groq gpt-oss-120b/20b, then the built-in summary; PII scrubbing unchanged.
+- Added: chat history kept in localStorage (key lse_copilot_chat_v1, last 50, hydrated after mount) with a Clear Chat button and quick confirm; a Listen / Stop button under every assistant reply using the free browser speechSynthesis (markdown and links stripped, hi-IN for Devanagari, else en-IN; stops on new play, Clear and close).
