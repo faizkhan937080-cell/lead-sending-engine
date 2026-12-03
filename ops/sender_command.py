@@ -9,10 +9,11 @@ import json
 from datetime import datetime, timezone
 
 from db.connection import set_tenant_context
+from ops import sender_lifecycle
 from safety.safety_guard import clamp_daily_limit
 
 STATUSES = ("INCUBATION", "WARMUP", "ACTIVE", "STANDBY")
-ENGINE_OWNED = ("AUTH_PAUSED", "THROTTLE_COOLDOWN", "AUTO_PAUSED")
+ENGINE_OWNED = ("AUTH_PAUSED", "THROTTLE_COOLDOWN", "AUTO_PAUSED", "PAUSED", "REMOVED")
 
 
 def _cap(value):
@@ -23,7 +24,22 @@ def _cap(value):
     return number if number >= 0 else None
 
 
+def lifecycle(tenant_id, payload, connect_fn):
+    action = str(payload.get("action"))
+    try:
+        sender_id = int(payload["sender_id"])
+    except (KeyError, TypeError, ValueError):
+        return "NOT_FOUND"
+    if action not in sender_lifecycle.AUDIT:
+        return "BAD_ACTION"
+    with connect_fn() as conn, conn.transaction():
+        set_tenant_context(conn, tenant_id)
+        return sender_lifecycle.apply(conn, tenant_id, sender_id, action, str(payload.get("actor") or "dashboard")[:120])
+
+
 def set_sender(tenant_id, payload, env, connect_fn):
+    if payload.get("action"):
+        return lifecycle(tenant_id, payload, connect_fn)
     status, raw_cap = payload.get("status"), payload.get("cap")
     if status is not None and status not in STATUSES:
         return "BAD_STATUS"

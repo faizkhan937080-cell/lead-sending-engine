@@ -13,6 +13,7 @@ export const EVENT_TEXT: Record<string, (n: number, sender: number | null) => st
   spam_rescued: (n) => `Spam rescued to inbox (${n})`,
   replies_sent: (n) => `${n} warm-up repl${n === 1 ? "y" : "ies"} sent`,
   auto_paused: (_n, s) => `Mailbox #${s ?? "?"} auto-paused (spam or bounce breach)`,
+  inbox_cleaned: (n) => `Inbox cleaned (${n} junk replies removed)`,
   backup_saved: (n) => `Backup saved (${n} rows)`,
 };
 export const eventText = (kind: string, n: number, sender: number | null) => (EVENT_TEXT[kind] ?? (() => kind))(n, sender);

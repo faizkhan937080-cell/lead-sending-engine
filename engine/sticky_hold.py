@@ -9,7 +9,7 @@ from datetime import timedelta
 from sync import statuses
 
 HOLD_DAYS, COOLDOWN_DAYS, ARCHIVE_OFFSET = 5, 30, 100
-DOWN = ("AUTH_PAUSED", "INCUBATION", "STANDBY")
+DOWN = ("AUTH_PAUSED", "INCUBATION", "STANDBY", "PAUSED", "REMOVED")
 
 
 

@@ -40,7 +40,7 @@ def test_x16_thread_match_by_subject_plus_company_domain(pg):
 def test_subject_alone_without_matching_domain_is_not_a_thread(pg):
     sid, _ = world(pg)
     out, _ = run(pg, sid, inbound("stranger@elsewhere.example", subject="Re: Quick question"))
-    assert out == "UNTRACKED"
+    assert out == "NOT_A_LEAD" and one(pg, "SELECT count(*) FROM approval_queue") == 0
 
 
 def test_os1_quoted_footer_does_not_opt_the_lead_out(pg):

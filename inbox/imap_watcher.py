@@ -110,7 +110,7 @@ def main(env=None, connect_fn=connect, **kw):
     handler = rollup_and_mirror.attach(connect_fn, tenant)       # OS4: refresh the rollup per batch
     try:
         with session(connect_fn, tenant) as conn:
-            ids = [r[0] for r in conn.execute("SELECT id FROM sender_accounts WHERE status <> 'AUTH_PAUSED' "
+            ids = [r[0] for r in conn.execute("SELECT id FROM sender_accounts WHERE status NOT IN ('AUTH_PAUSED', 'REMOVED') "
                                               "ORDER BY id").fetchall()]
         for sender_id in ids:
             try:
