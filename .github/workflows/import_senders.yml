@@ -1,0 +1,31 @@
+name: import_senders
+
+# Manual only. Reads the temporary secret BULK_SENDERS_CSV (one mailbox per line:
+# email | app_password | display_name | region | daily_cap), checks each login live, encrypts the password and
+# upserts the mailbox as WARMUP (cap clamped by safety_guard). Nothing is stored on any PC. The log prints line
+# numbers and result codes only. Delete the secret after the run. It never sets DRY_RUN or GLOBAL_SEND_ENABLED.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import_senders
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      FERNET_MASTER_KEY: ${{ secrets.FERNET_MASTER_KEY }}
+      BULK_SENDERS_CSV: ${{ secrets.BULK_SENDERS_CSV }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m ops.import_senders_cloud

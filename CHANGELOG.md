@@ -96,3 +96,8 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 - Fixed: CQ2 raw audit text (Pixel/GTM/CAPI) is translated to natural English and parentheticals are dropped; IP4 offer key now comes from the observation sentence only (a tracking signal no longer gets a hiring offer).
 - Added: L6 spam words (free, for free, quick question, reply with stop, reply stop), RAW_TECH_PARENTHETICAL code, Email 1 word window 50-75; tests/test_copy_overhaul.py. safety/ untouched; no email sent.
 
+## PR #20 - 2026-12-03 - Cloud bulk mailbox importer
+- Added: dashboard "Bulk Add Mailboxes (Multi-Line)" on /fleet (apps/dashboard bulk-parse.ts, bulk-mailboxes.ts, BulkAddMailboxes.tsx, server action bulkAddMailboxes). Each line is checked on its own; failed lines show FAILED (reason) and never stop the rest.
+- Added: ops/import_senders_cloud.py + manual workflow import_senders.yml (secret BULK_SENDERS_CSV). Upserts WARMUP, cap clamped by safety_guard, audit BULK_IMPORT_SENDER with no address in the log or audit row.
+- No existing workflow, safety/, copy_engine/, IMAP watcher, CLAUDE.md or check_pr_rules.py touched.
+

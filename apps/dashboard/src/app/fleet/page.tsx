@@ -1,5 +1,6 @@
 /** Screen 3: Mailbox Fleet, Incubation and 14-Day Spam Health (SD3, SD4, SD14, DS3). */
 import { AddSenderModal } from "@/components/AddSenderModal";
+import { BulkAddMailboxes } from "@/components/BulkAddMailboxes";
 import { Spark } from "@/components/Bars";
 import { SenderControls } from "@/components/SenderControls";
 import { SenderStatusControl } from "@/components/SenderStatusControl";
@@ -9,6 +10,8 @@ import { dnsFor } from "@/lib/mail/dns-cache";
 import { loadFleet } from "@/lib/queries/fleet";
 import { statusLabel, statusTone } from "@/lib/status";
 
+export const maxDuration = 60;
+
 export default async function Fleet() {
   const { tenant } = await currentActor();
   const fleet = await loadFleet(tenant);
@@ -16,6 +19,7 @@ export default async function Fleet() {
   return (
     <Page title="Mailboxes" sub="Sent today against the daily cap, 14-day inbox placement, bounce rate and DNS health.">
       <div><AddSenderModal /></div>
+      <BulkAddMailboxes />
       {!fleet.length && <Empty>No mailboxes yet. Add the first one.</Empty>}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
         {fleet.map((s) => (
