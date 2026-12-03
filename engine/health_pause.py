@@ -7,6 +7,7 @@ from datetime import timedelta
 
 from psycopg.types.json import Jsonb
 
+from engine import graduation
 from safety.safety_guard import MAX_BOUNCE_RATE, MAX_SPAM_RATE
 
 WATCHED = ("WARMUP", "ACTIVE")
@@ -59,4 +60,5 @@ def sweep(conn, now, tenant_id="agency_self"):
                      "VALUES (%s, 'system', 'AUTO_PAUSE', %s, %s)",
                      (tenant_id or "agency_self", str(sender_id), Jsonb({"reason": reason, "was": old_status})))
         paused[sender_id] = reason
+    graduation.refresh_pass(conn, tenant_id)          # PR #25: keep verified_placement_pass current
     return paused

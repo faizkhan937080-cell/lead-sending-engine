@@ -122,3 +122,8 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 - Added: migration 010 (warmup_reply_queue, RLS), engine/jitter.py, engine/warmup_reply.py, ImapBox.rescue (Spam -> INBOX), warmup_text.reply_body, tests/test_warmup_reply.py.
 - Changed: engine/placement_probe.py (rescue + queue replies), ops/recovery_warmup.py (due replies sent threaded after the DB session, jitter between logins), recovery_warmup.yml timeout 10 -> 20 min, tests/imap_fake.py.
 - safety/ untouched.
+
+## PR #25 - 2026-12-04 - Sending double-lock + docs sync
+- Added: migration 011 (sender_accounts.verified_placement_pass), engine/double_lock.py (live flags + APPROVED first-touch lead + ACTIVE mailbox with verified pass, checked right before every SMTP send), graduation.refresh_pass (run by health_pause.sweep every 30 min), tests/test_double_lock.py.
+- Changed: engine/sender.py uses the lock; warm-up graduation sets the flag; test kit and smoke test use APPROVED leads + a verified mailbox.
+- Fleet state: 5 mailboxes WARMUP (US, cap 5) + sender_1 STANDBY, 0 leads APPROVED, all on GitHub Actions + Neon + Vercel. Drive sending_current_state.md description updated. safety/ untouched.
