@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { AuthError } from "../lib/auth/cf-jwt";
 import { currentActor, guarded } from "../lib/auth/current";
+import { bulkAdd } from "../lib/services/bulk-mailboxes";
 import { addSenderFlow } from "../lib/services/add-sender-flow";
 import { wakeWorker } from "../lib/services/commands";
 import { queueSenderChange } from "../lib/services/sender-command";
@@ -29,4 +30,14 @@ export async function changeSender(id: number, status: string | null, cap: numbe
   if (out.code === "QUEUED") await wakeWorker();
   revalidatePath("/fleet");
   return out;
+}
+
+export async function bulkAddMailboxes(text: string) {
+  try {
+    const results = await bulkAdd(await currentActor(true), String(text ?? ""));
+    revalidatePath("/fleet");
+    return { results };
+  } catch (err) {
+    return { results: [], code: err instanceof AuthError ? "FORBIDDEN" : "ERROR" };
+  }
 }
