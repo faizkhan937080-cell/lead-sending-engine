@@ -63,7 +63,7 @@ def test_every_variant_of_every_touch_passes_the_guard_and_word_window():
         for i in range(150):
             lead = {**LEAD, "country_iso2": country, "email_lower": f"p{i}@c{i}.example", "lead_score": 90}
             for touch in (1, 2, 3, 4):
-                d = compose(lead, touch, "Faiz", first_subject="quick question")
+                d = compose(lead, touch, "Faiz", first_subject="site tracking")
                 seen[touch] += 1
                 bad.update(d.errors)
                 words.append(len(d.body.split()))
@@ -111,10 +111,10 @@ def test_proof_comes_only_from_verified_case_studies():
     assert "Fake Corp" not in d.body and "900" not in d.body
 
 
-def test_no_case_study_means_honest_free_audit_line(tmp_path):
+def test_no_case_study_means_honest_public_info_line(tmp_path):
     for studies in (None, {}, {"saas": []}, {"saas": [{"peer": "x", "result": "y"}]}, {"other": []}):
         d = compose(LEAD, 1, "Faiz", studies=studies)
-        assert "screenshot" in d.body and "We helped" not in d.body
+        assert "your site, so there is nothing to set up" in d.body and "We helped" not in d.body
     assert offers.load_case_studies({"CASE_STUDIES_PATH": str(tmp_path / "nope.json")}) == {}
     bad = tmp_path / "bad.json"
     bad.write_text("not json")

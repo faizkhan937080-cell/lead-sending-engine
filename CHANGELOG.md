@@ -90,3 +90,9 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 ## PR #18 - 2026-12-03 - Sender status/cap control and backup 403 reason
 - Added: migration 008 + ops/sender_command.py (SET_SENDER) and the Mailboxes status/cap control, clamped to the SD3 ceiling in the page action and in the worker, audited old -> new. DRY_RUN / GLOBAL_SEND_ENABLED stay owner-only (rule 3). safety/ untouched.
 - Changed: db.backup overwrites the oldest owner-made lse-backup-slot-N file (Drive bills the file owner), falls back to a new file; Drive errors log a letters-only reason. Lists sort by modifiedTime.
+
+## PR #19 - 2026-12-03 - Copy engine overhaul after test emails landed in Spam
+- Changed: first-touch templates (3 structures, US_UK + INDIA), 50-75 words; subjects per offer key (2-4 plain words); "free"/"free of charge" and broken grammar removed from all templates, follow-ups and the warm-up subject; opt-out footers rewritten (no "reply stop"); brand typo "IT COD LAB" -> "IT Code Lab".
+- Fixed: CQ2 raw audit text (Pixel/GTM/CAPI) is translated to natural English and parentheticals are dropped; IP4 offer key now comes from the observation sentence only (a tracking signal no longer gets a hiring offer).
+- Added: L6 spam words (free, for free, quick question, reply with stop, reply stop), RAW_TECH_PARENTHETICAL code, Email 1 word window 50-75; tests/test_copy_overhaul.py. safety/ untouched; no email sent.
+

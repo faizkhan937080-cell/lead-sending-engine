@@ -18,7 +18,7 @@ from senders.sender_state import load_sender
 MIN_DAYS, MAX_DAYS = 14, 21
 ALWAYS_ON_PER_DAY = 2
 TOKEN_HEADER = "X-Warmup-Token"
-SUBJECTS = ("quick question", "notes from today", "{checking in|following up}", "{this week|next week}")
+SUBJECTS = ("notes from today", "quick update", "{checking in|following up}", "{this week|next week}")
 BODIES = (
     "Hi,\n\n{Thanks for the update earlier|Appreciate the quick reply}. I read through it and "
     "{it all makes sense|the plan looks fine to me}. Let me know {if anything changes|when you have a "

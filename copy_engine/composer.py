@@ -41,11 +41,12 @@ def _middle(touch, clean, mode, prewritten, rng, studies, chooser):
     if mode == SHEET and prewritten and prewritten.get("body"):
         raw = str(prewritten["body"])
     elif touch == 1:
-        raw = templates.FIRST_TOUCH.replace("%why%", tone["why"]).replace("%ask%", tone["ask"])
+        raw = rng.choice(templates.FIRST_TOUCHES).replace("%why%", tone["why"]).replace("%ask%", tone["ask"])
     else:
         raw = (subseq.TEXTS.get(touch) or followups.FOLLOWUPS[touch]).replace("%cta%", tone["cta"])
     proof = offers.proof_line(clean["industry"], studies, rng)
     raw = raw.replace("%proof%", proof)
+    sentence = spintax.render(sentence, {}, rng.random())     # C4: observation lead-ins may rotate
     values = {"observation": sentence[0].upper() + sentence[1:], "offer": offer, "area": area,
               "company": clean["company"] or "your team", "first_name": clean["first_name"] or "there"}
     return raw, values, tone, key
@@ -63,7 +64,7 @@ def compose(lead, touch, sender_name, *, first_subject=None, mode=AUTO, prewritt
     name = sanitizer.clean_text(sender_name, 60) or "Faiz"
     body = f"{clean['greeting']}\n\n{middle}\n\n{spintax.render(tone['signoff'], {}, rng.random())},\n{name}"
     if touch == 1:
-        pool = templates.SUBJECTS_WITH_COMPANY if clean["company"] else templates.SUBJECTS_GENERIC
+        pool = templates.subjects_for(angle, bool(clean["company"]))
         base = mode == SHEET and prewritten and prewritten.get("subject") or rng.choice(pool)
         subject = spintax.render(str(base), values, rng.random())
     else:
