@@ -141,3 +141,7 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 - Added: migration 013 (SEND_REPLY command), ops/reply_command.py (threaded human reply from the same mailbox, saved as touch 900+, lead locked HUMAN_HANDOFF), ops/ntfy_notifier.py (NTFY_TOPIC_URL, else NTFY_TOPIC; never raises, never logs the URL), dashboard /inbox with 6 triage tabs, noise filter, SLA badges, 360 drawer, reply box, deal stage picker, ntfy status + Send Test Notification.
 - Changed: HUMAN_HANDOFF is protected and never mailed; reply alerts carry lead name/company + the inbox link; all workflows pass NTFY_TOPIC_URL. No PII in logs. safety/ untouched.
 - Fixed: tests/test_warmup_reply.py mids() made 3 ids per wanted id, so 1 run in 8 had none that get a reply (flaky gate); now 40.
+
+## PR #28 - 2026-12-04 - Every-2-days full backup + restore readiness
+- Added: migration 014 (backup_runs), db/backup_meta.py, ops/restore_verify.py (dry-run), docs/DISASTER_RECOVERY.md, dashboard "Backup status" card (last backup, next in 48 h, slot and size, SHA-256 verified, history).
+- Changed: backup.yml cron is `0 2 */2 * *`; the dump now holds Fernet-encrypted sender passwords, warm-up, placement, ops and command tables, a STATE.md snapshot and the schema version; each run is logged in Neon; success push is quiet, failure is urgent. restore_test now fails only on a plain (non-Fernet) credential. safety/ untouched.

@@ -1,5 +1,6 @@
 /** Screen 1: Command Center + Live Speed + Diagnostics (DS1, SD7, SD8, SD9, SD18, SD19). */
 import { Bars } from "@/components/Bars";
+import { BackupStatus } from "@/components/BackupStatus";
 import { AngleBoard } from "@/components/AngleBoard";
 import { Diagnostics } from "@/components/Diagnostics";
 import { KillSwitch } from "@/components/KillSwitch";
@@ -9,13 +10,14 @@ import { SyncNow } from "@/components/SyncNow";
 import { TrendBars } from "@/components/TrendBars";
 import { Card, Chip, Page, Stat, when } from "@/components/ui";
 import { currentActor } from "@/lib/auth/current";
+import { loadBackups } from "@/lib/queries/backup";
 import { loadAnalytics } from "@/lib/queries/analytics";
 import { loadOps } from "@/lib/queries/ops";
 import { loadOverview } from "@/lib/queries/overview";
 
 export default async function CommandCenter() {
   const { tenant } = await currentActor();
-  const [o, a, ops] = await Promise.all([loadOverview(tenant), loadAnalytics(tenant), loadOps(tenant)]);
+  const [o, a, ops, backups] = await Promise.all([loadOverview(tenant), loadAnalytics(tenant), loadOps(tenant), loadBackups(tenant)]);
   const m = o.metrics;
   const cap = ((m.mailboxes ?? []) as { daily_cap: number }[]).reduce((a, b) => a + (b.daily_cap || 0), 0);
   const eta = m.eta_completion_ist ? String(m.eta_completion_ist) : "n/a";
@@ -49,6 +51,7 @@ export default async function CommandCenter() {
         <Card title="Copy Brain angle leaderboard"><AngleBoard angles={a.angles} /></Card>
       </div>
       <Card title="Live operations and cron heartbeat"><OpsFeed runs={ops.runs} log={ops.log} /></Card>
+      <Card title="Backup status"><BackupStatus runs={backups} /></Card>
       <div className="grid gap-3 lg:grid-cols-2">
         <Card title="Country split (last 14 days)">
           <div className="grid grid-cols-3 gap-2">

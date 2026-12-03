@@ -4,7 +4,7 @@ export const WORKFLOWS = [
   { file: "sender.yml", label: "Sender", crons: ["17 13,14,15 * * *", "43 4,5,6 * * *"] },
   { file: "imap_watcher.yml", label: "IMAP watcher", crons: ["*/10 * * * *"] },
   { file: "rollup_mirror.yml", label: "Rollup + mirror", crons: ["5 * * * *"] },
-  { file: "backup.yml", label: "Backup", crons: ["0 2 * * 0", "30 3 1 * *"] },
+  { file: "backup.yml", label: "Backup", crons: ["0 2 */2 * *", "30 3 1 * *"] },
 ] as const;
 
 export const EVENT_TEXT: Record<string, (n: number, sender: number | null) => string> = {
