@@ -129,3 +129,6 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 - Fleet state: 5 mailboxes WARMUP (US, cap 5) + sender_1 STANDBY, 0 leads APPROVED, all on GitHub Actions + Neon + Vercel. Drive sending_current_state.md description updated. safety/ untouched.
 
 ## Brain update - 2026-12-04 - Live state refreshed (docs only: migrations 009-011 applied on Neon, 0 leads APPROVED)
+
+## Step 0 - 2026-12-04 - migrate workflow fix (schema_migrations tracking)
+- Root cause: db.migrate replayed every file; 006 re-added dashboard_commands CHECK without SET_SENDER/ADD_SUPPRESSION and live rows broke it (CheckViolation). Fix: schema_migrations table, each file applied once, live DB baselined through 011 without replay; run(replay=True) keeps the re-run proof in tests. No data touched.
