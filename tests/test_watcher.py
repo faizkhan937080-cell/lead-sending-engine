@@ -22,7 +22,7 @@ def watch(pg, sid, imap, alerts=None, **kw):
     log = [] if alerts is None else alerts
     out = imap_watcher.watch_sender(Tracker(pg), sid,
                                     imap_factory=imap, now_fn=lambda: NOW, key=KEY,
-                                    notifier=lambda t, m, p, env=None: log.append((t, m, p)), **kw)
+                                    notifier=lambda t, m, p, env=None, **kw: log.append((t, m, p)), **kw)
     return out, log
 
 
@@ -103,13 +103,13 @@ def test_b2_draft_is_appended_to_gmail_drafts_with_two_slots_and_the_uid_is_save
     assert one(pg, "SELECT gmail_draft_uid FROM approval_queue") == "101"
 
 
-def test_b2_alerts_are_priority_5_and_carry_zero_pii(pg):
+def test_b2_alerts_are_priority_5_and_carry_no_address_or_reply_text(pg):
     sid = setup(pg)
     imap = FakeImap({"INBOX": [(1, reply(), ())], "[Gmail]/Drafts": []})
     _, alerts = watch(pg, sid, imap)
     assert alerts and all(p == 5 for _, _, p in alerts)
     blob = " ".join(t + m for t, m, _ in alerts)
-    assert "@" not in blob and "Zeta" not in blob and "Person" not in blob
+    assert "@" not in blob and "sounds good" not in blob and "Reply within 30 min" in blob   # PR #27: lead name / company allowed
 
 
 def test_each_message_is_processed_once_even_if_the_watermark_is_lost(pg):

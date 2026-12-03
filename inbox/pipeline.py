@@ -26,18 +26,19 @@ class Context:
 
 
 def _lead(conn, lead_id):
-    return conn.execute("SELECT email_lower, full_name, country_iso2, status FROM leads WHERE id = %s",
+    return conn.execute("SELECT email_lower, full_name, country_iso2, status, company_name FROM leads WHERE id = %s",
                         (lead_id,)).fetchone()
 
 
 def _reply(conn, ctx, lead_id, intent, inbound):
-    email, name, country, _ = _lead(conn, lead_id)
+    email, name, country, _, company = _lead(conn, lead_id)
     if intent == "OPT_OUT":
         return approval_loop.opt_out(conn, ctx.tenant_id, lead_id, email, inbound.from_addr)
     approval_loop.stop_followups(conn, lead_id, statuses.PAUSED_REFERRAL if intent == "REFERRAL_HOT" else statuses.REPLIED)
     zone = ZONES.get((country or "").upper())
     qid, _, body, alert = approval_loop.queue_reply(
-        conn, ctx.tenant_id, ctx.sender, lead_id, intent, inbound, ctx.now, (name or "").split(" ")[0], zone)
+        conn, ctx.tenant_id, ctx.sender, lead_id, intent, inbound, ctx.now, (name or "").split(" ")[0], zone,
+        " / ".join(x for x in (name, company) if x))
     ctx.alerts.append(alert)
     ctx.drafts.append((qid, inbound.from_addr, inbound.subject, body, inbound.message_id))
     return intent

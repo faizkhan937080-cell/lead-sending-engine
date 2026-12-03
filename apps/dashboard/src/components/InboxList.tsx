@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { archiveItems, markDncMany, tagItems } from "@/actions/inbox";
 import { Confirm } from "./Modal";
 import { TimelineDrawer } from "./TimelineDrawer";
+import { STATE_LABEL, type SlaState } from "@/lib/sla";
 import { Chip, Empty } from "./ui";
 
-export type Row = { id: number; lead_id: number | null; intent_class: string; tag: string | null; waited: number; band: "green" | "amber" | "red"; preview: string | null; full_name: string | null; company_name: string | null };
+export type Row = { id: number; lead_id: number | null; intent_class: string; tag: string | null; waited: number; band: "green" | "amber" | "red"; state: SlaState; preview: string | null; full_name: string | null; company_name: string | null };
 const BAND = { green: "chip-ok", amber: "chip-warn", red: "chip-fail" } as const;
-const TAGS = ["HOT", "PRICING", "AUDIT", "FOLLOW_UP", "LATER"];
+const TAGS = ["HOT", "PRICING", "AUDIT", "FOLLOW_UP", "LATER", "NOT_INTERESTED"];
+const STATE_CLASS: Record<SlaState, string> = { WAITING: "chip-warn", BREACHED: "chip-fail", REPLIED: "chip-ok", LOCKED: "chip" };
 
 export function InboxList({ rows }: { rows: Row[] }) {
   const router = useRouter();
@@ -41,6 +43,7 @@ export function InboxList({ rows }: { rows: Row[] }) {
             <button className="min-w-0 flex-1 text-left" onClick={() => setOpen(r.id)}>
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`chip ${BAND[r.band]}`}>{r.waited}m</span>
+                <span className={`chip ${STATE_CLASS[r.state]}`}>{STATE_LABEL[r.state]}</span>
                 <Chip tone="ok">{r.intent_class}</Chip>{r.tag && <Chip>{r.tag}</Chip>}
                 <span className="truncate text-sm font-medium">{r.company_name ?? r.full_name ?? "Unknown sender"}</span>
               </div>

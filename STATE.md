@@ -37,7 +37,7 @@ INDIA_DPDP_STRICT_MODE=false. Code may only switch GLOBAL_SEND_ENABLED off.
 
 ## GitHub Secrets (+ = new in PR #4)
 DATABASE_URL, FERNET_MASTER_KEY, EXPECTED_SAFETY_GUARD_SHA256, GOOGLE_SERVICE_ACCOUNT_JSON, LEAD_SHEET_ID,
-REVERIFY_API_KEY, REVERIFY_API_URL, NTFY_TOPIC, WARMUP_HMAC_KEY, SCREENSHOTS_FOLDER_ID, BACKUPS_FOLDER_ID,
+REVERIFY_API_KEY, REVERIFY_API_URL, NTFY_TOPIC, NTFY_TOPIC_URL, WARMUP_HMAC_KEY, SCREENSHOTS_FOLDER_ID, BACKUPS_FOLDER_ID,
 + SENDING_MIRROR_SHEET_ID (the "Lead Sending Mirror" Google Sheet; share it with the service account).
 Optional: BUSINESS_ADDRESS="Line one|Line two", CASE_STUDIES_PATH, TENANT_ID (default agency_self).
 Repo variables: ENABLE_REVERSE_DNC, ENABLE_HEALTH_DIGEST, + ENABLE_IMAP_WATCHER, + ENABLE_ROLLUP_MIRROR, + ENABLE_BACKUP, + ENABLE_WARMUP_RECOVERY, + ENABLE_DASHBOARD_COMMANDS, + ENABLE_SYNC, + ENABLE_SENDER, + ENABLE_STICKY_HOLD.
@@ -63,7 +63,7 @@ Dashboard env names: apps/dashboard/.env.example (CF_ACCESS_TEAM_DOMAIN, CF_ACCE
 - PR #6-#10 (details in CHANGELOG): `migrate` workflow (manual run, prints table count); Vercel build fixes ("@/" alias, build packages as dependencies); optional owner password login (scrypt hash + 12h cookie); login styling.
 
 ## Live state - 2026-12-03 22:30 IST (read this first; no secret values are recorded anywhere in this file)
-- Repo: PRs #1-#26 merged (GitHub numbers differ: PR #19 = GH #15, PR #20 = GH #16). Migrations 001-011 applied on Neon (012 ops_events runs via the migrate workflow) (009-011 by SQL editor on 2026-12-04; 0 leads APPROVED). The migrate workflow now records files in schema_migrations and runs each once (baselined on live), so it is safe to run (009 by SQL editor; the migrate workflow fails on old dashboard_commands rows, do not rerun it). Vercel deployed PR #14 (commit 224b14e). Branch protection on main requires the `gate` check; admins are not enforced (a direct admin push to main is possible).
+- Repo: PRs #1-#27 merged (GitHub numbers differ: PR #19 = GH #15, PR #20 = GH #16). Migrations 001-012 applied on Neon (013 send_reply_command runs via the migrate workflow) (009-011 by SQL editor on 2026-12-04; 0 leads APPROVED). The migrate workflow now records files in schema_migrations and runs each once (baselined on live), so it is safe to run (009 by SQL editor; the migrate workflow fails on old dashboard_commands rows, do not rerun it). Vercel deployed PR #14 (commit 224b14e). Branch protection on main requires the `gate` check; admins are not enforced (a direct admin push to main is possible).
 - Dashboard: https://send.itcodlab.com (Vercel project lead-sending-engine-dashboard). Owner password login works. GITHUB_REPO and GITHUB_DISPATCH_TOKEN are set in Vercel (Production).
 - Mailboxes (2026-12-03): 5 in WARMUP, US, cap 5 (tanu, joni, shobhit, sameer, yashvi @itcodlab.com@gmail.com), added through the dashboard Bulk Add box; sender_1 (faiz2000khan111) is STANDBY. Warm-up round ran once (all 5 at warmup_day 1, 0 auth-paused).
 - Mirror sheet "Lead Sending Mirror": configured, last export seen 2026-11-30. The sheet id stays in the SENDING_MIRROR_SHEET_ID secret.

@@ -26,6 +26,7 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       FERNET_MASTER_KEY: ${{ secrets.FERNET_MASTER_KEY }}
       NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      NTFY_TOPIC_URL: ${{ secrets.NTFY_TOPIC_URL }}
       WARMUP_HMAC_KEY: ${{ secrets.WARMUP_HMAC_KEY }}
       BUSINESS_ADDRESS: ${{ vars.BUSINESS_ADDRESS }}
     steps:

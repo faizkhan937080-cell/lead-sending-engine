@@ -11,11 +11,12 @@ DNC = "DNC"
 REPLIED = "REPLIED"                     # PR #4: a human answered; follow-ups stopped
 UNSUBSCRIBED = "UNSUBSCRIBED"           # PR #4: opted out
 PAUSED_REFERRAL = "PAUSED_REFERRAL"     # SD21: someone else wrote about this lead
+HUMAN_HANDOFF = "HUMAN_HANDOFF"         # PR #27: the owner replied by hand; no automated mail ever again
 SOFT_EXHAUSTED = "SOFT_BOUNCE_EXHAUSTED"
 SENDER_HOLD = "PAUSED_SENDER_HOLD"      # X11: sticky sender is down, follow-up on hold
 SENDER_ABORTED = "SENDER_ABORTED_COOLDOWN"
 
-PROTECTED_STATUSES = frozenset({"CONTACTED", REPLIED, "BOUNCED", UNSUBSCRIBED, DNC, COOLDOWN,
+PROTECTED_STATUSES = frozenset({"CONTACTED", REPLIED, HUMAN_HANDOFF, "BOUNCED", UNSUBSCRIBED, DNC, COOLDOWN,
                                 PAUSED_REFERRAL, SOFT_EXHAUSTED, SENDER_HOLD, SENDER_ABORTED})
 
 STALE_AFTER_DAYS = 21

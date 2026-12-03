@@ -19,7 +19,7 @@ def NOIMAP(*a, **k):
 
 
 def mids(n):
-    out = [new_message_id("a@gmail.com") for _ in range(n * 3)]
+    out = [new_message_id("a@gmail.com") for _ in range(n * 40)]
     return [m for m in out if warmup_reply.wants_reply(m)][:n], [m for m in out if not warmup_reply.wants_reply(m)][:n]
 
 
