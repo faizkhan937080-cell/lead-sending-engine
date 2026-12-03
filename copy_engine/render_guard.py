@@ -8,6 +8,7 @@ import re
 from copy_engine.followups import BRAND_DOMAIN
 
 MIN_WORDS, MAX_WORDS = 40, 85
+FIRST_MIN, FIRST_MAX = 50, 75          # CQ6: Email 1 is 50-75 words
 SPAM_WORDS = (
     "act now", "limited time", "click here", "buy now", "order now", "guarantee", "guaranteed",
     "risk free", "risk-free", "no obligation", "winner", "congratulations", "cash", "earn money",
@@ -19,6 +20,8 @@ SPAM_WORDS = (
     "web traffic", "visit our website", "order today", "while supplies last", "save big",
     "clearance", "hurry", "expires", "what are you waiting for", "you have been selected",
     "bonus", "giveaway", "fantastic", "lowest rate",
+    "free", "for free", "free of charge", "quick question", "reply with stop", "reply stop",
+    "just reply stop", "reply with the word stop", "100% free",
 )
 _SPAM_RE = re.compile(r"\b(?:" + "|".join(re.escape(w) for w in SPAM_WORDS) + r")(?!\w)", re.I)
 _EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿⭐⭕️‍]")
@@ -29,6 +32,7 @@ _PLACEHOLDER = re.compile(r"[{}]|%[a-z_]+%|\b(?-i:None)\b|\b(?:N/A|null|undefine
 _GREETING = re.compile(r"^Hi (?:there|[A-Z][\w'’-]+(?: [\w'’&-]+)* team|[A-Z][\w'’-]+),$")
 _GENERIC_OPENER = re.compile(
     r"\b(?:hope you|my name is|i wanted to|i am reaching out|i'm reaching out|i came across)\b", re.I)
+_TECH_PAREN = re.compile(r"\([^)]*(?:gtm|pixel|capi|source|tag|=|>|<|\bmay\b)[^)]*\)", re.I)
 _FAKE_RE = re.compile(r"^\s*(?:re|fwd?)\s*:", re.I)
 
 
@@ -65,8 +69,11 @@ def check(subject, body, footer, touch):
     if not str(subject).strip():
         problems.append("EMPTY_SUBJECT")
     words = len(str(body).split())
-    if not MIN_WORDS <= words <= MAX_WORDS:
+    low, high = (FIRST_MIN, FIRST_MAX) if touch == 1 else (MIN_WORDS, MAX_WORDS)
+    if not low <= words <= high:
         problems.append("WORD_COUNT")
+    if _TECH_PAREN.search(full):
+        problems.append("RAW_TECH_PARENTHETICAL")
     if touch == 1 and _GENERIC_OPENER.search(" ".join(str(body).split()[2:16])):
         problems.append("F1_GENERIC_OPENER")
     return sorted(set(problems))

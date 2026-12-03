@@ -13,7 +13,7 @@ def test_hybrid_mode_uses_sheet_copy_but_same_guard():
     d = compose(LEAD, 1, "Faiz", mode="SHEET_CLAUDE", prewritten=pre)
     assert d.ok and d.subject.startswith("idea for Acme") and "site takes about 2.1 seconds" in d.body
     auto = compose(LEAD, 1, "Faiz", mode="SHEET_CLAUDE", prewritten=None)
-    assert auto.ok and "screenshot" in auto.body                       # no sheet copy: engine writes it
+    assert auto.ok and "your site, so there is nothing to set up" in auto.body                       # no sheet copy: engine writes it
     exclaim = compose(LEAD, 1, "Faiz", mode="SHEET_CLAUDE", prewritten={"body": pre["body"] + "!"})
     assert "EXCLAMATION" in exclaim.errors
 

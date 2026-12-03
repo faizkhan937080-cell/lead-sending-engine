@@ -59,6 +59,21 @@ def split_facts(audit_fact):
     return clean_text(_FLAGS_RE.sub(" ", raw), 160), flags
 
 
+_PAREN = re.compile(r"\([^)]*\)")
+
+
+def translate_fact(who, text):
+    """CQ2: (kind, natural English) from audit-tool wording. Never passes raw tool strings or parentheticals."""
+    low = text.lower()
+    if "gtm" in low or "tag manager" in low:
+        return "tracking", f"{{I noticed|I spotted}} {who}'s site loads GTM without a confirmed browser-to-server Meta CAPI setup"
+    if "pixel" in low:
+        return "tracking", f"{{I noticed|I spotted}} {who}'s site shows no confirmed Meta Pixel in the page source"
+    if "capi" in low:
+        return "tracking", f"{{I noticed|I spotted}} {who}'s site has no confirmed server-side Meta CAPI setup"
+    return "fact", re.sub(r"\s+", " ", _PAREN.sub(" ", text)).strip(" -,;")
+
+
 def humanize(company, fact_text, flags, evidence=""):
     """CQ2: [(kind, natural-English sentence)], strongest first. Never raw 'Key=Value' text."""
     who = company or "your company"
@@ -71,7 +86,9 @@ def humanize(company, fact_text, flags, evidence=""):
     elif flags.get("MetaPixel") == "N":
         seen.append(("tracking", f"{who} has no Meta Pixel installed on the site"))
     if fact_text:
-        seen.append(("fact", fact_text.rstrip(". ")))
+        kind, fact = translate_fact(who, fact_text)
+        if fact.rstrip(". "):
+            seen.append((kind, fact.rstrip(". ")))
     if evidence:
         seen.append(("evidence", f"{who} posted: {' '.join(evidence.split()[:12]).rstrip('. ')}"))
     return seen

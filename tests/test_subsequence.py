@@ -17,9 +17,9 @@ LEAD = {"email_lower": "jane@acme.example", "full_name": "Jane Doe", "company_na
 def test_every_subsequence_text_passes_the_render_guard():
     for touch in subseq.TEXTS:
         for seed in range(30):
-            draft = compose(LEAD, touch, "Faiz", first_subject="Quick question", seed=seed)
+            draft = compose(LEAD, touch, "Faiz", first_subject="Site tracking", seed=seed)
             assert draft.ok, (touch, seed, draft.errors)
-            assert draft.subject == "Re: Quick question"
+            assert draft.subject == "Re: Site tracking"
 
 
 def test_cadence_and_touch_numbers():
@@ -67,7 +67,7 @@ def test_sent_subsequence_email_advances_only_the_subsequence(pg):
     sender = {"id": sid, "tenant_id": "agency_self"}
     for step, touch in ((0, 211), (1, 212)):
         lead = {"id": lid, "lead_score": 70, "sequence_step": 1, "subsequence": "PRICING_CHASE", "subsequence_step": step}
-        row = outbox.write_ahead(pg, "agency_self", lid, sid, touch, type("D", (), {"subject": "Re: Quick question",
+        row = outbox.write_ahead(pg, "agency_self", lid, sid, touch, type("D", (), {"subject": "Re: Site tracking",
                                  "text": "x", "angle": ""})(), f"<s{touch}@gmail.example>", NOW.date())
         counts = Counter()
         assert dispatch.record(pg, "sent", sender, lead, row, touch, NOW, random.Random(1), counts) is None
@@ -84,7 +84,7 @@ def test_copy_error_row_stores_the_exact_reason_and_retry_clears_it(pg):
                       ).fetchone() == ("COPY_ERROR", "spam_word,word_count")
     outbox.mark_copy_error(pg, "agency_self", lid, sid, 2, ["EMOJI"])
     assert one(pg, "SELECT copy_error_reason FROM outreach_messages WHERE touch_number = 2") == "emoji"
-    draft = type("D", (), {"subject": "Re: Quick question", "text": "x", "angle": ""})()
+    draft = type("D", (), {"subject": "Re: Site tracking", "text": "x", "angle": ""})()
     assert outbox.write_ahead(pg, "agency_self", lid, sid, 2, draft, "<r@gmail.example>", NOW.date())
     assert one(pg, "SELECT copy_error_reason FROM outreach_messages WHERE touch_number = 2") is None
     assert one(pg, "SELECT copy_error_reason FROM outreach_messages WHERE touch_number = 1") is None
