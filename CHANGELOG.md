@@ -140,3 +140,4 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 ## PR #27 - 2026-12-04 - Master Reply Inbox (Unibox) + ntfy push alerts
 - Added: migration 013 (SEND_REPLY command), ops/reply_command.py (threaded human reply from the same mailbox, saved as touch 900+, lead locked HUMAN_HANDOFF), ops/ntfy_notifier.py (NTFY_TOPIC_URL, else NTFY_TOPIC; never raises, never logs the URL), dashboard /inbox with 6 triage tabs, noise filter, SLA badges, 360 drawer, reply box, deal stage picker, ntfy status + Send Test Notification.
 - Changed: HUMAN_HANDOFF is protected and never mailed; reply alerts carry lead name/company + the inbox link; all workflows pass NTFY_TOPIC_URL. No PII in logs. safety/ untouched.
+- Fixed: tests/test_warmup_reply.py mids() made 3 ids per wanted id, so 1 run in 8 had none that get a reply (flaky gate); now 40.
