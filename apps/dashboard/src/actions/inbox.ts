@@ -16,8 +16,12 @@ const done = async <T extends { code: string }>(out: T, wake = false): Promise<T
 
 export const approveAndSend = async (id: number, msgId: string) =>
   done(await guarded((a) => runMutation(a, "APPROVE_SEND", String(id), (c) => inbox.approveSend(c, a, id, msgId))), true);
-export const sendHumanReply = async (id: number, body: string) =>
-  done(await guarded((a) => runMutation(a, "SEND_REPLY", String(id), (c) => inbox.sendReply(c, a, id, body))), true);
+export const sendHumanReply = async (id: number, draft: inbox.ReplyDraft) => {
+  const out = await guarded((a) => runMutation(a, "SEND_REPLY", String(id), (c) => inbox.sendReply(c, a, id, draft)));
+  const woke = out.code === "QUEUED" ? await wakeWorker() : false;       // minutes, not the 15-minute schedule, when the token exists
+  revalidatePath("/inbox");
+  return { code: out.code, woke };
+};
 export const readItem = async (id: number) => guarded((a) => runMutation(a, "MARK_READ", String(id), (c) => inbox.markRead(c, id)));
 export const tagItems = async (list: number[], tag: string) =>
   done(await guarded((a) => runMutation(a, "TAG_ITEMS", null, (c) => inbox.tagItems(c, list, tag))));
