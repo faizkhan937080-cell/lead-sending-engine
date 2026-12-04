@@ -208,3 +208,4 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 APPROVED-BY-FAIZ: 2026-12-04 owner spec "PR #41" asks to wire the Bug-Risk Shield into tools/check_pr_rules.py and ci_gate.yml (frontend build, report, PR comment)
 ## PR #43 - 2026-12-04 - Fleet drawer numbers
 - Fixed: loadFleetDetail compared BIGINT ids (strings from pg) with numbers, so every live drawer showed 0 checks, n/a last warm-up, 0 warm-up sends and no events, and the Command Center graduation line said 0/10 checks. Ids are now compared as numbers; test added.
+- Fixed: tests/test_warmup_reply.py share test used random ids and failed ~1 in 300 runs; it now uses 2000 fixed ids.
