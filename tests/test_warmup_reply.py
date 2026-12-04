@@ -24,8 +24,8 @@ def mids(n):
 
 
 def test_35_to_45_percent_get_a_reply_and_the_choice_is_stable():
-    ids = [new_message_id("a@gmail.com") for _ in range(400)]
-    share = sum(warmup_reply.wants_reply(m) for m in ids) / 400
+    ids = [f"<warm-{i}@a.example>" for i in range(2000)]          # PR #43: fixed ids, so the share is stable (was flaky)
+    share = sum(warmup_reply.wants_reply(m) for m in ids) / 2000
     assert 0.33 < share < 0.47 and all(warmup_reply.wants_reply(m) == warmup_reply.wants_reply(m) for m in ids)
 
 

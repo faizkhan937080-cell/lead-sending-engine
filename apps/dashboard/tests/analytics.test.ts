@@ -29,6 +29,7 @@ describe.skipIf(!URL_)("PR #26 queries against Postgres", () => {
     expect(d.spanDays).toBeGreaterThan(5);
     await w.seed("UPDATE sender_accounts SET last_warmup_utc_date = '2026-12-04' WHERE id = $1", [sid]);
     expect((await loadFleetDetail("agency_self"))(sid).lastWarmup).toBe("2026-12-04");
+    expect((await loadFleetDetail("agency_self"))(String(sid)).checks).toBe(4);       // PR #42: BIGINT ids arrive as strings
     expect(d.events.map((e) => e.what)).toContain("spam_rescued");
   });
   it("event feed shows plain numeric lines and still renders when GitHub is not configured", async () => {
