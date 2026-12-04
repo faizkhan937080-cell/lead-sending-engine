@@ -4,13 +4,14 @@ import { useState, useTransition } from "react";
 import { sendHumanReply } from "@/actions/inbox";
 import { deliveryView, type Delivery } from "@/lib/delivery";
 import { fillTemplate, firstName, REPLY_TEMPLATES } from "@/lib/reply-templates";
+import { CoachPanel } from "./CoachPanel";
 import { Dropdown } from "./Dropdown";
 import { Confirm } from "./Modal";
 import { Chip, when } from "./ui";
 
-type Props = { id: number; from: string | null; to: string | null; senderName: string | null; subject: string; locked: boolean; delivery: Delivery; onSent: (code: string) => void; demo?: boolean; onDemo?: (m: { subject: string; body: string; cc: string; bcc: string }) => void };
+type Props = { id: number; from: string | null; to: string | null; senderName: string | null; subject: string; locked: boolean; delivery: Delivery; onSent: (code: string) => void; demo?: boolean; question?: string; packetText?: string; onDemo?: (m: { subject: string; body: string; cc: string; bcc: string }) => void };
 
-export function ReplyComposer({ id, from, to, senderName, subject: first, locked, delivery, onSent, demo, onDemo }: Props) {
+export function ReplyComposer({ id, from, to, senderName, subject: first, locked, delivery, onSent, demo, onDemo, question = "", packetText }: Props) {
   const [subject, setSubject] = useState(first);
   const [body, setBody] = useState("");
   const [cc, setCc] = useState(""), [bcc, setBcc] = useState("");
@@ -37,6 +38,7 @@ export function ReplyComposer({ id, from, to, senderName, subject: first, locked
         <input className="field" value={bcc} onChange={(e) => setBcc(e.target.value)} placeholder="BCC (comma separated)" aria-label="BCC" /></div>}
       <input className="field w-full" value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} aria-label="Subject" />
       <textarea className="field min-h-[180px] w-full" maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} aria-label="Reply text" placeholder="Type your reply" />
+      <CoachPanel id={id} body={body} setBody={setBody} question={question} senderName={senderName} packetText={packetText} demo={demo} />
       <Dropdown align="left" label="Reply Templates" items={REPLY_TEMPLATES.map((t) => ({ label: t.label, onSelect: () => { const f = fillTemplate(t.id, senderName); setBody(f); setFilled(f); setTpl(t.id); setSig(false); } }))} />
       <label className="flex items-center gap-2 text-xs text-mute"><input type="checkbox" checked={sig} onChange={(e) => setSig(e.target.checked)} />Add sign-off{senderName ? `: Best, ${firstName(senderName)}` : ""}</label>
       {sig && senderName && <p className="whitespace-pre-wrap rounded-xl bg-sub p-2 text-xs text-mute">{text.slice(-200)}</p>}

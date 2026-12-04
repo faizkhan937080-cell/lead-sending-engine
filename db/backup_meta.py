@@ -2,7 +2,8 @@
 import json
 from pathlib import Path
 
-EXTRA_TABLES = ("warmup_reply_queue", "seed_placement_logs", "ops_events", "dashboard_commands", "sync_checkpoints")
+EXTRA_TABLES = ("warmup_reply_queue", "seed_placement_logs", "ops_events", "dashboard_commands", "sync_checkpoints",
+               "warmup_sends", "bot_feedback_rules", "ai_reply_settings", "ai_reply_queue")
 STATE_FILE = Path(__file__).resolve().parent.parent / "STATE.md"
 
 

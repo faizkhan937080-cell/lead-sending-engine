@@ -1,13 +1,15 @@
 "use client";
 /** Prospect drawer (SD15, PR #27, PR #30). One job: signal, audit, mailbox, the full thread, the reply composer, deal stage, actions. */
+import { AiToggle } from "./AiToggle";
 import { BotRing } from "./BotRing";
+import { stageOf } from "@/lib/reply-brain/packet";
 import { useEffect, useState } from "react";
 import { openTimeline } from "@/actions/inbox";
 import { ReplyActions } from "./ReplyActions";
 import { ReplyComposer } from "./ReplyComposer";
 import { StagePicker } from "./StagePicker";
 import { ThreadView } from "./ThreadView";
-import { when } from "./ui";
+import { Chip, when } from "./ui";
 
 type T = NonNullable<Awaited<ReturnType<typeof openTimeline>>>;
 const Step = ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -37,7 +39,13 @@ export function TimelineDrawer({ id, onClose, onDone }: { id: number; onClose: (
               <Step title="Website form / Cal.com">{site ? `Came from ${lead?.source_platform}` : "No inbound form or booking"}</Step>
             </ol>
             <ThreadView thread={t.thread} />
-            {lead && t.item && <ReplyComposer key={tick} id={id} from={t.item.mailbox} to={t.item.lead_email} senderName={t.item.sender_name} subject={t.subject}
+            {t.item && (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-sub p-2" aria-label="AI reply switches">
+                <Chip tone="ok">{stageOf(t.thread)}</Chip>
+                <AiToggle level="THREAD" refId={id} mode={t.toggles.thread} label="This thread" />
+                <span className="text-xs text-mute">Mailbox {t.toggles.mailbox === "AI_AUTO" ? "ON" : "Manual"} · All {t.toggles.global === "AI_AUTO" ? "ON" : "Manual"}</span>
+              </div>)}
+            {lead && t.item && <ReplyComposer key={tick} id={id} question={[...t.thread].reverse().find((m) => m.kind === "LEAD")?.body ?? ""} from={t.item.mailbox} to={t.item.lead_email} senderName={t.item.sender_name} subject={t.subject}
               locked={lead.status === "HUMAN_HANDOFF"} delivery={t.delivery} onSent={onDone} />}
             {lead && <StagePicker leadId={lead.id} stage={lead.deal_stage} />}
             {t.item && <ReplyActions id={id} leadId={lead?.id ?? null} msgId={t.item.latest_msg_id} intent={t.item.intent_class} status={t.item.status} onDone={onDone} />}
