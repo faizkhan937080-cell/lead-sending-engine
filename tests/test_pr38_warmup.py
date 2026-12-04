@@ -71,7 +71,7 @@ def test_wu2_a_mailbox_with_recent_spam_holds_its_day_and_sends_the_minimum(pg):
                (a, DAY - timedelta(hours=5)))
     whole_day(pg)
     sent = per_sender(pg)
-    assert sent[a] <= warmup_plan.HELD_PER_DAY and sent[b] >= 6
+    assert sent[a] <= warmup_plan.RECOVERY_PER_DAY[1] and sent[b] >= 6
     days = dict(pg.execute("SELECT id, warmup_day FROM sender_accounts").fetchall())
     assert days[a] == 5 and days[b] == 6                           # the held mailbox did not climb
 

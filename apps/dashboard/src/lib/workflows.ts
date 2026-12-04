@@ -13,6 +13,7 @@ export const EVENT_TEXT: Record<string, (n: number, sender: number | null) => st
   spam_rescued: (n) => `Spam rescued to inbox (${n})`,
   replies_sent: (n) => `${n} warm-up repl${n === 1 ? "y" : "ies"} sent`,
   auto_paused: (_n, s) => `Mailbox #${s ?? "?"} auto-paused (spam or bounce breach)`,
+  WARMUP_RECOVERY_THROTTLE: (_n, s) => `Mailbox #${s ?? "?"} spam seen: stays in warm-up at 2-4 mails/day (recovery)`,
   inbox_cleaned: (n) => `Inbox cleaned (${n} junk replies removed)`,
   backup_saved: (n) => `Backup saved (${n} rows)`,
 };

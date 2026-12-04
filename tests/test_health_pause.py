@@ -26,13 +26,6 @@ def test_spam_spike_pauses_an_active_mailbox_and_writes_the_reason(pg):
     assert meta["was"] == "ACTIVE" and "SPAM_RATE" in meta["reason"]
 
 
-def test_a_warmup_mailbox_is_paused_too(pg):
-    sid = add_sender(pg, "w@gmail.com", status="WARMUP")
-    checks(pg, sid, spam=2, ok=3)
-    health_pause.sweep(pg, NOW)
-    assert status(pg, sid) == "AUTO_PAUSED"
-
-
 def test_clean_or_thin_data_never_pauses(pg):
     clean = add_sender(pg, "c@gmail.com", status="ACTIVE")
     thin = add_sender(pg, "t@gmail.com", status="ACTIVE")

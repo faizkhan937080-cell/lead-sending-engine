@@ -9,10 +9,12 @@ import hashlib
 import math
 from datetime import timedelta, timezone
 
+from engine import ops_events
+
 RAMP = ((3, (4, 6)), (7, (8, 12)), (11, (14, 18)), (10**6, (20, 25)))
 WINDOW_UTC = (4, 22)             # fresh warm-up mail only between 04:00 and 22:00 UTC
 PER_TICK = (1, 2)
-HELD_PER_DAY = 2                 # a mailbox with recent spam keeps a minimum and does not climb
+RECOVERY_PER_DAY = (2, 4)         # PR #40: a WARMUP mailbox with recent spam stays in WARMUP at a recovery pace and does not climb
 
 
 def _h(*parts):
@@ -26,6 +28,19 @@ def band(day):
 def daily_target(day, sender_id, utc_date):
     lo, hi = band(day)
     return lo + _h("t", sender_id, utc_date) % (hi - lo + 1)
+
+
+def recovery_target(sender_id, utc_date):
+    lo, hi = RECOVERY_PER_DAY
+    return lo + _h("r", sender_id, utc_date) % (hi - lo + 1)
+
+
+def note_throttle(conn, tenant_id, sender_id, now):
+    """One WARMUP_RECOVERY_THROTTLE ops_events row per mailbox per UTC day."""
+    seen = conn.execute("SELECT 1 FROM ops_events WHERE sender_id = %s AND kind = 'WARMUP_RECOVERY_THROTTLE' "
+                        "AND created_at_utc >= date_trunc('day', %s::timestamptz)", (sender_id, now)).fetchone()
+    if not seen:
+        ops_events.emit(conn, "recovery_warmup", "WARMUP_RECOVERY_THROTTLE", 1, sender_id, tenant_id)
 
 
 def pair_cap(sender_id, peer_id, utc_date):
