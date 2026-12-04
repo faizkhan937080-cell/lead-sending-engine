@@ -34,9 +34,9 @@ export async function insertSender(c: Tx, tenant: string, s: NewSender, key = pr
   const row = await c.query(
     "INSERT INTO sender_accounts (tenant_id, email, display_name, provider, auth_type, sender_credentials_enc, geo_pool, status, daily_limit) " +
       "VALUES ($1, lower($2), $3, $4, 'APP_PASSWORD', $5, $6, 'INCUBATION', 0) ON CONFLICT (email) DO UPDATE SET " +
-      // PR #32: a REMOVED mailbox is cleanly re-activated (same row, history kept); any other existing mailbox still says ALREADY_EXISTS.
+      // P0: a REMOVED or never-started (INCUBATION) mailbox is cleanly upserted (same row, history kept); a live one still says ALREADY_EXISTS.
       "display_name = EXCLUDED.display_name, provider = EXCLUDED.provider, sender_credentials_enc = EXCLUDED.sender_credentials_enc, geo_pool = EXCLUDED.geo_pool, " +
-      "status = 'INCUBATION', daily_limit = 0, warmup_day = 0, paused_from = NULL, throttle_until_utc = NULL, updated_at = now() WHERE sender_accounts.status = 'REMOVED' RETURNING id",
+      "status = 'INCUBATION', daily_limit = 0, warmup_day = 0, paused_from = NULL, throttle_until_utc = NULL, updated_at = now() WHERE sender_accounts.status IN ('REMOVED', 'INCUBATION') RETURNING id",
     [tenant, s.email, s.displayName.slice(0, 80) || null, s.provider, token, s.geoPool],
   );
   return row.rowCount ? { code: "SENDER_ADDED", meta: { sender: row.rows[0].id } } : { code: "ALREADY_EXISTS" };

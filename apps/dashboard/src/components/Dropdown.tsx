@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { placeMenu, type Place } from "@/lib/menu-place";
 
 export type Item =
   | { group: string }
@@ -12,27 +13,24 @@ export type Item =
 export function Dropdown({ label, items, align = "right", className = "" }: { label: ReactNode; items: Item[]; align?: "left" | "right"; className?: string }) {
   const router = useRouter();
   const btn = useRef<HTMLButtonElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<Place | null>(null);
   const close = useCallback(() => setPos(null), []);
   useEffect(() => {
     if (!pos) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && (close(), btn.current?.focus());
     const away = (e: Event) => { if (!(e.target as HTMLElement).closest?.("[data-dropdown-menu]") && !btn.current?.contains(e.target as Node)) close(); };
+    const onScroll = (e: Event) => { if (!(e.target as HTMLElement | null)?.closest?.("[data-dropdown-menu]")) close(); }; // scrolling INSIDE the menu must not close it
     window.addEventListener("keydown", key); window.addEventListener("mousedown", away); window.addEventListener("touchstart", away);
-    window.addEventListener("scroll", close, true); window.addEventListener("resize", close);
-    return () => { window.removeEventListener("keydown", key); window.removeEventListener("mousedown", away); window.removeEventListener("touchstart", away); window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close); };
+    window.addEventListener("scroll", onScroll, true); window.addEventListener("resize", close);
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("mousedown", away); window.removeEventListener("touchstart", away); window.removeEventListener("scroll", onScroll, true); window.removeEventListener("resize", close); };
   }, [pos, close]);
-  const open = () => {
-    const r = btn.current!.getBoundingClientRect(), w = 224;
-    const left = align === "right" ? Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) : Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
-    setPos({ top: Math.min(r.bottom + 4, window.innerHeight - 80), left });
-  };
+  const open = () => setPos(placeMenu(btn.current!.getBoundingClientRect(), window.innerWidth, window.innerHeight, align));
   const pick = (it: Extract<Item, { label: string }>) => { close(); if (it.href) router.push(it.href); else it.onSelect?.(); };
   return (
     <>
       <button ref={btn} type="button" className={`btn-ghost min-h-[36px] px-3 text-sm ${className}`} aria-haspopup="menu" aria-expanded={pos !== null} onClick={() => (pos ? close() : open())}>{label} <span aria-hidden>▾</span></button>
       {pos && createPortal(
-        <div role="menu" data-dropdown-menu className="glass-solid fixed z-[60] max-h-[70vh] w-56 overflow-y-auto p-1 shadow-lg" style={{ top: pos.top, left: pos.left }}>
+        <div role="menu" data-dropdown-menu className="glass-solid fixed z-[60] w-56 overflow-y-auto overscroll-contain p-1 shadow-lg" style={{ top: pos.top, left: pos.left, maxHeight: pos.maxHeight }}>
           {items.map((it, i) => "group" in it
             ? <div key={i} className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-mute">{it.group}</div>
             : <button key={i} role="menuitem" disabled={it.disabled} onClick={() => pick(it)}

@@ -8,6 +8,9 @@ from tools.bug_risk_invariants import F
 
 CODE = (".py", ".ts", ".tsx", ".sql", ".js", ".mjs")
 SENDER_SQL = re.compile(r"\b(FROM|JOIN|UPDATE)\s+sender_accounts\b", re.I)
+SENDER_INSERT = re.compile(r"\bINSERT\s+INTO\s+sender_accounts\b", re.I)
+SENDER_SELECT = re.compile(r"\bSELECT\b[^;]*\bFROM\s+sender_accounts\b", re.I)
+SELECT_SAFE = re.compile(r"REMOVED|v_live_senders|\bid\s*=|\bid\s+IN\b|ANY\(|risk-ok", re.I)
 SENDER_SAFE = re.compile(r"REMOVED|v_live_senders|\bstatus\b|\bid\s*=|\bid\s+IN\b|ANY\(|email\s*=|lower\(\$?\w*\)|risk-ok", re.I)
 SECRETS = {"google-key": r"AIza[0-9A-Za-z_\-]{30,}", "anthropic-key": r"sk-ant-[A-Za-z0-9_\-]{16,}",
            "github-token": r"ghp_[A-Za-z0-9]{30,}", "github-pat": r"github_pat_[A-Za-z0-9_]{30,}",
@@ -28,7 +31,12 @@ def soft_delete(added, lines_of):
             continue
         text = lines_of(rel)
         for n, line in rows:
-            if SENDER_SQL.search(line) and not SENDER_SAFE.search(" ".join(text[n - 1:n + 4])):
+            window = " ".join(text[n - 1:n + 6])
+            if SENDER_INSERT.search(line) and not re.search(r"ON\s+CONFLICT|risk-ok", window, re.I):
+                out.append(F("SOFT_DELETE", rel, n, "INSERT INTO sender_accounts without ON CONFLICT upsert (re-adds say 'already exists')", "add ON CONFLICT (email) DO UPDATE"))
+            elif SENDER_SELECT.search(line) and not SELECT_SAFE.search(window):
+                out.append(F("SOFT_DELETE", rel, n, "raw SELECT on sender_accounts can show REMOVED/ghost rows", "read v_live_senders"))
+            elif SENDER_SQL.search(line) and not SENDER_SAFE.search(window):
                 out.append(F("SOFT_DELETE", rel, n, "query may include REMOVED mailboxes", "use v_live_senders or status <> 'REMOVED'"))
     return out
 

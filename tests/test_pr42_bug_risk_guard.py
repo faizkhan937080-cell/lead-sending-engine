@@ -97,3 +97,13 @@ def test_report_is_json_and_markdown_without_secrets():
          "findings": [I.F("SECRET_PII", "ops/y.py", 1, "possible anthropic-key in the diff", "rotate")]}
     md = G.markdown(r)
     assert "Bug-Risk Audit Report: HIGH (70/100)" in md and "`ops/y.py:1`" in md and "sk-" + "ant-A" not in md
+
+
+def test_p0_guard_flags_insert_without_upsert_and_raw_select():
+    ins = "INSERT INTO sender" + "_accounts (email) VALUES (%s)"
+    sel = "SELECT email FROM sender" + "_accounts"
+    added = {"ops/a.py": [(1, f'conn.execute("{ins}")')], "ops/b.py": [(1, f'conn.execute("{sel} WHERE status = 1")')],
+             "ops/c.py": [(1, f'conn.execute("{ins} ON CONFLICT (email) DO UPDATE SET x = 1")')],
+             "ops/d.py": [(1, f'conn.execute("{sel.replace("sender_accounts", "v_live_senders")}")')]}
+    lines_of = lambda rel: [t for _, t in added[rel]]
+    assert sorted(f["file"] for f in C.soft_delete(added, lines_of)) == ["ops/a.py", "ops/b.py"]

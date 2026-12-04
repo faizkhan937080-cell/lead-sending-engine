@@ -209,3 +209,10 @@ APPROVED-BY-FAIZ: 2026-12-04 owner spec "PR #41" asks to wire the Bug-Risk Shiel
 ## PR #43 - 2026-12-04 - Fleet drawer numbers
 - Fixed: loadFleetDetail compared BIGINT ids (strings from pg) with numbers, so every live drawer showed 0 checks, n/a last warm-up, 0 warm-up sends and no events, and the Command Center graduation line said 0/10 checks. Ids are now compared as numbers; test added.
 - Fixed: tests/test_warmup_reply.py share test used random ids and failed ~1 in 300 runs; it now uses 2000 fixed ids.
+## PR #44 - 2026-12-04 - P0: true Remove, idempotent re-add, Actions menu scroll (freeze lifted for this PR only, then re-locked)
+- Fixed: the Actions dropdown closed itself when the owner scrolled inside it (the global scroll listener fired for the menu's own scroll) and never flipped upward near the bottom edge. New lib/menu-place.ts places it inside the viewport (flips above when short), menu keeps overflow-y-auto + overscroll-contain.
+- Changed: Remove now hard-deletes a mailbox that has no outreach_messages/approval history (no ghost row); one with history is archived as before (REMOVED, password wiped). Pending warm-up replies and pinned leads are released in both cases; audit row REMOVE_SENDER records DELETED or REMOVED. Remove and Bulk Add now revalidate /fleet, /inbox and /.
+- Changed: adding an address that is REMOVED or still INCUBATION (failed/never started) upserts the same row (new encrypted password, name, pool) instead of "already exists"; a live WARMUP/ACTIVE/paused mailbox is never overwritten.
+- Guard: bug_risk_checks SOFT_DELETE now also fails a PR that adds INSERT INTO sender_accounts without ON CONFLICT, or a raw SELECT on sender_accounts without v_live_senders/REMOVED/id filter.
+- Tests: vitest menu-place-p0 + remove/re-add DB tests, pytest guard test. safety_guard.py and the graduation floor untouched; 0 leads APPROVED.
+- Found while diagnosing (no code bug): dexter was already in WARMUP (first paste worked, the page was stale); simrun was never added.

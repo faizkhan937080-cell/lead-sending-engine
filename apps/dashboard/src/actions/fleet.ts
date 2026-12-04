@@ -44,7 +44,7 @@ export async function controlSender(id: number, action: string) {
 export async function bulkAddMailboxes(text: string) {
   try {
     const results = await bulkAdd(await currentActor(true), String(text ?? ""));
-    revalidatePath("/fleet");
+    for (const p of ["/fleet", "/inbox", "/"]) revalidatePath(p);
     return { results };
   } catch (err) {
     return { results: [], code: err instanceof AuthError ? "FORBIDDEN" : "ERROR" };
@@ -54,6 +54,6 @@ export async function bulkAddMailboxes(text: string) {
 /** PR #32: Remove runs straight in the database (no worker wait); the screen hides the row at once. */
 export async function removeMailbox(id: number) {
   const out = await guarded((a) => removeSenderNow(a, Number(id)));
-  revalidatePath("/fleet");
+  for (const p of ["/fleet", "/inbox", "/"]) revalidatePath(p);
   return out;
 }
