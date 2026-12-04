@@ -19,7 +19,8 @@ export async function loadFleetDetail(tenant: string) {
     const events = await q("SELECT sender_id, kind AS what, n, created_at_utc AS at FROM ops_events WHERE sender_id IS NOT NULL ORDER BY id DESC LIMIT 300");
     const audits = await q("SELECT target_id AS sender_id, action AS what, 0 AS n, created_at_utc AS at FROM admin_audit_log WHERE target_id ~ '^[0-9]+$' ORDER BY id DESC LIMIT 300");
     const merged = [...events, ...audits].sort((a, b) => +new Date(b.at) - +new Date(a.at));
-    return (id: number) => {
+    return (raw: number | string) => {
+      const id = num(raw);                                   // pg returns BIGINT ids as strings: compare as numbers
       const p: any = place.get(id) ?? {};
       const total = num((sent.get(id) as any)?.total);
       return {
