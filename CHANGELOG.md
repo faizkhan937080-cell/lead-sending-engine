@@ -191,3 +191,5 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 - Added: migration 020 (ai_reply_settings, ai_reply_queue); engine/ai_reply_gate.py (GLOBAL and MAILBOX must be AI_AUTO, THREAD on unless set Manual; checked at release and again before SMTP in ops/reply_command.py, result AI_REPLY_OFF); dashboard_commands releases queued replies after the 2-minute undo window.
 - Added: AiToggle (global in /inbox top bar, per mailbox in /inbox mailbox bar and /fleet drawer, per thread above the composer), MailboxBar (unread counts, AI ON / Manual pill), via-mailbox badge and stage pill (E1 -> Replied), lib/reply-brain (Claude only: packet, claude, gate, score), CoachPanel with Compile / Polish + Undo, Deep Score, live score ring, Claude Brain Key Pending banner with Copy Full Chronology Packet, sample preview support.
 - Safety: the Copilot model is never used for replies; auto-queue needs all five checks; safety/safety_guard.py untouched; 0 leads APPROVED.
+## Brain sync v8.0 - 2026-12-04
+- STATE.md, BRAIN_GUIDE.md and CHANGELOG.md synced to the v8.0 rules (WU1-WU2, BOT1-BOT5, RB1-RB5). Docs only.
