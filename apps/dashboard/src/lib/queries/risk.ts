@@ -1,7 +1,8 @@
 /** Risk Shield data (PR #42). One job: the live (OPEN / ACKNOWLEDGED) alerts from system_risk_alerts, newest first. */
 import { withTenant } from "../db/tx";
+import type { RiskAlert } from "../risk-types";
 
-export type RiskAlert = { id: number; severity: "INFO" | "WARN" | "CRITICAL"; category: string; title: string; detail_safe: string | null; status: string; first_seen_at: string; last_seen_at: string };
+export type { RiskAlert };
 
 export async function loadRisks(tenant: string): Promise<RiskAlert[]> {
   return withTenant(tenant, async (c) => (await c.query(

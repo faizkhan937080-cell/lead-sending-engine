@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ackRisk, rerunHealthCheck } from "@/actions/risk";
-import type { RiskAlert } from "@/lib/queries/risk";
+import type { RiskAlert } from "@/lib/risk-types";
 import { Chip, when } from "./ui";
 
 const TONE = { CRITICAL: "fail", WARN: "warn", INFO: "mute" } as const;
