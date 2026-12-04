@@ -193,3 +193,5 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 - Safety: the Copilot model is never used for replies; auto-queue needs all five checks; safety/safety_guard.py untouched; 0 leads APPROVED.
 ## Brain sync v8.0 - 2026-12-04
 - STATE.md, BRAIN_GUIDE.md and CHANGELOG.md synced to the v8.0 rules (WU1-WU2, BOT1-BOT5, RB1-RB5). Docs only.
+## Audit fix - 2026-12-04 - Inbox mailbox bar
+- Fixed: removed mailboxes no longer appear in the /inbox mailbox bar; neon_report now prints placement checks per mailbox and warm-up sends today.
