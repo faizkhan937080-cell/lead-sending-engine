@@ -9,7 +9,7 @@ import re
 import smtplib
 
 from copy_engine.mime_builder import build_message, new_message_id
-from engine import dispatch, outbox
+from engine import ai_reply_gate, dispatch, outbox
 from engine.session import session
 from safety.kill_switch import is_global_send_enabled
 from safety.suppression import check_suppressed
@@ -49,6 +49,8 @@ def send_reply(connect_fn, tenant_id, payload, key=None, smtp_factory=None):
         if row is None or row[1] is None or row[2] is None:
             return "NOT_FOUND"
         qid, lead_id, sender_id, to_addr, inbound_id = row
+        if payload.get("auto") and not ai_reply_gate.allowed(conn, tenant_id, sender_id, qid):
+            return "AI_REPLY_OFF"                                       # RB1: any switch OFF hard-blocks an AI send
         sender = sender_state.load_sender(conn, sender_id)
         first_subject, parents, _ = outbox.thread_info(conn, tenant_id, lead_id)
         blocked = ("SENDING_DISABLED" if not is_global_send_enabled(conn) else

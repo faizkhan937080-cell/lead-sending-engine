@@ -187,3 +187,7 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 - Added: engine/bot_detector.py + bot_rules.py + bot_actions.py (headers, envelope and body only; a 5-second human reply scores 0%); migration 019 (bot columns on approval_queue, bot_feedback_rules); BotRing, Automated / Bots tab, Confirm Bot / Mark as Human, Approve Referred Contact.
 - Changed: recovery_warmup workflow ticks every 30 minutes and chains itself; CHALLENGE_SKIPPED is a protected lead status.
 - Safety: safety/safety_guard.py untouched; 0 leads APPROVED; send gates and graduation floor unchanged.
+## PR #39 - 2026-12-04 - AI Auto-Reply switches and Claude Reply Brain
+- Added: migration 020 (ai_reply_settings, ai_reply_queue); engine/ai_reply_gate.py (GLOBAL and MAILBOX must be AI_AUTO, THREAD on unless set Manual; checked at release and again before SMTP in ops/reply_command.py, result AI_REPLY_OFF); dashboard_commands releases queued replies after the 2-minute undo window.
+- Added: AiToggle (global in /inbox top bar, per mailbox in /inbox mailbox bar and /fleet drawer, per thread above the composer), MailboxBar (unread counts, AI ON / Manual pill), via-mailbox badge and stage pill (E1 -> Replied), lib/reply-brain (Claude only: packet, claude, gate, score), CoachPanel with Compile / Polish + Undo, Deep Score, live score ring, Claude Brain Key Pending banner with Copy Full Chronology Packet, sample preview support.
+- Safety: the Copilot model is never used for replies; auto-queue needs all five checks; safety/safety_guard.py untouched; 0 leads APPROVED.
