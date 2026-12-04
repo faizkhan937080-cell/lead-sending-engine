@@ -198,3 +198,5 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 ## PR #40 - 2026-12-04 - Separate WARMUP spam rule
 - Changed: engine/health_pause.py judges WARMUP spam at 50% after 10 checks (ACTIVE keeps MAX_SPAM_RATE 0.10%); engine/warmup.py throttles a WARMUP mailbox with recent spam to 2-4 fresh mails/day and logs WARMUP_RECOVERY_THROTTLE once a day; dashboard event text added.
 - Safety: safety_guard.py and the PR #23 graduation floor untouched; 0 leads APPROVED.
+## PR #41 - 2026-12-04 - Resume warm-up mailboxes
+- Added: migration 021 moves sameer, shobhit, yashvi, tanu from AUTO_PAUSED to WARMUP (status only) and writes a RESUME_WARMUP audit row each. Owner-approved; dashboard keeps AUTO_PAUSED engine-owned.
