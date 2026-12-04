@@ -1,9 +1,6 @@
-"""PR rule gate (AM1-AM4). PROTECTED. Stdlib only: runs before pip install. Exit 1 blocks.
-
-Rules: code/workflow/config PR needs STATE.md + a new CHANGELOG.md entry; CHANGELOG.md is
-append-only; protected files need a standalone `APPROVED-BY-FAIZ: YYYY-MM-DD <reason>` line;
-no tracked secrets/forbidden files. Usage: python tools/check_pr_rules.py [BASE_REF]
-"""
+"""PR rule gate (AM1-AM4). PROTECTED. Stdlib only: runs before pip install. Exit 1 blocks. Rules: code/workflow/config PR
+needs STATE.md + a new CHANGELOG.md entry; CHANGELOG.md is append-only; protected files need a standalone `APPROVED-BY-FAIZ:
+YYYY-MM-DD <reason>` line; no tracked secrets; PR #42: no CRITICAL Bug-Risk Shield finding. Usage: [BASE_REF]"""
 import datetime as dt
 import re
 import subprocess
@@ -137,6 +134,9 @@ def diff_errors(base_ref):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     errs = diff_errors(argv[0] if argv else "origin/main")
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from tools.bug_risk_guard import critical_errors      # PR #42: 12-check Bug-Risk Shield (stdlib only)
+    errs += critical_errors(argv[0] if argv else "origin/main")
     tracked = [f for f in (_git("ls-files") or "").split("\n") if f]
     errs += scan_tracked(".", tracked)
     for err in errs:

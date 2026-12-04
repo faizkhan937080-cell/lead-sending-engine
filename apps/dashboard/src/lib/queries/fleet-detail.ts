@@ -15,7 +15,7 @@ export async function loadFleetDetail(tenant: string) {
     const wu = byId(await q("SELECT sender_id, count(*) FILTER (WHERE kind = 'FRESH')::int AS fresh, count(*) FILTER (WHERE kind <> 'FRESH')::int AS replies FROM warmup_sends WHERE utc_date = (now() AT TIME ZONE 'UTC')::date GROUP BY 1"));
     const rescued = byId(await q("SELECT sender_id, coalesce(sum(n), 0)::int AS n FROM ops_events WHERE kind = 'spam_rescued' AND sender_id IS NOT NULL AND created_at_utc >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' GROUP BY 1"));
     const ai = await q("SELECT ref, mode FROM ai_reply_settings WHERE level = 'MAILBOX'");
-    const warm = byId(await q("SELECT id AS sender_id, last_warmup_utc_date::text AS last FROM sender_accounts"));
+    const warm = byId(await q("SELECT id AS sender_id, last_warmup_utc_date::text AS last FROM v_live_senders"));
     const events = await q("SELECT sender_id, kind AS what, n, created_at_utc AS at FROM ops_events WHERE sender_id IS NOT NULL ORDER BY id DESC LIMIT 300");
     const audits = await q("SELECT target_id AS sender_id, action AS what, 0 AS n, created_at_utc AS at FROM admin_audit_log WHERE target_id ~ '^[0-9]+$' ORDER BY id DESC LIMIT 300");
     const merged = [...events, ...audits].sort((a, b) => +new Date(b.at) - +new Date(a.at));

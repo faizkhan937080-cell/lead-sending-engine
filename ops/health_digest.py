@@ -9,7 +9,7 @@ import sys
 from core.logger import fail, get_logger
 from db.connection import connect
 from engine.session import session
-from ops import ntfy_client
+from ops import ntfy_client, risk_sentinel
 from safety.kill_switch import is_global_send_enabled
 
 log = get_logger("ops.health_digest")
@@ -47,6 +47,7 @@ def main(env=None, connect_fn=connect, notifier=ntfy_client.notify):
         fail("ops.health_digest", exc)
         ntfy_client.urgent("Heartbeat failed", "Daily health digest could not run.", env=env)
         return 1
+    risk_sentinel.main([], env, connect_fn)                      # PR #42: daily risk sweep (never fails the digest)
     log.info("heartbeat", pushed=pushed, **{k: v for k, v in digest.items() if isinstance(v, int)})
     return 0
 

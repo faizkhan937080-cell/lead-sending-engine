@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: health_digest
+  cancel-in-progress: false
+
 jobs:
   heartbeat:
     if: ${{ vars.ENABLE_HEALTH_DIGEST == 'true' }}

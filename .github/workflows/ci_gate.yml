@@ -7,11 +7,16 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
+
+concurrency:
+  group: ci_gate-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
@@ -34,9 +39,40 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: PR rules (STATE/CHANGELOG, append-only, approval, secrets)
+      - name: PR rules (STATE/CHANGELOG, append-only, approval, secrets, Bug-Risk Shield)
         run: python tools/check_pr_rules.py "$BASE_REF"
+      - name: Bug-Risk Audit Report (PR #42)
+        if: ${{ always() }}
+        run: |
+          python -m tools.bug_risk_guard "$BASE_REF" --json risk.json --md risk.md || true
+          cat risk.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Post the report on the PR
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment "${{ github.event.pull_request.number }}" --body-file risk.md --edit-last || gh pr comment "${{ github.event.pull_request.number }}" --body-file risk.md || true
       - name: Install pinned dependencies
         run: pip install -r requirements.txt
+      - name: Risk alert to the phone (CRITICAL or HIGH only, zero PII)
+        if: ${{ always() }}
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_TOPIC_URL: ${{ secrets.NTFY_TOPIC_URL }}
+        run: python -m tools.risk_push risk.json "${{ github.event.pull_request.number || 'manual' }}" || true
       - name: pytest (must pass 100%)
         run: python -m pytest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Dashboard install (bootstrap writes package.json)
+        working-directory: apps/dashboard
+        run: node scripts/bootstrap.mjs && npm install --no-audit --no-fund
+      - name: Dashboard typecheck
+        working-directory: apps/dashboard
+        run: npx tsc --noEmit
+      - name: Dashboard vitest
+        working-directory: apps/dashboard
+        run: npm test
+      - name: Dashboard real production build
+        working-directory: apps/dashboard
+        run: npm run build

@@ -20,7 +20,7 @@ export default async function Fleet() {
     const d = detail(s.id);
     const h: Health = { status: s.status, warmupDay: s.warmup_day, checks: d.checks, spanDays: d.spanDays, inboxPct: d.inboxPct, bouncePct: s.bouncePct, spamPct: d.spamPct };
     const tier = tierOf(h);
-    return { id: s.id, email: s.email, status: s.status, stage: stageText(h), tone: tierTone(tier), tier, score: healthScore(h), today: s.daily_sent_utc, cap: s.cap, spam: d.spamPct, limit: s.daily_limit, ceiling: s.ceiling,
+    return { id: s.id, email: s.email, status: s.status, stage: stageText(h), tone: tierTone(tier), tier, score: healthScore(h), today: s.daily_sent_utc, cap: s.cap, wu: d.wuSent, peer: d.peerReplies, spam: d.spamPct, limit: s.daily_limit, ceiling: s.ceiling,
       detail: <MailboxDetail s={s} d={d} h={h} dns={dns[s.domain]} /> };
   });
   return (

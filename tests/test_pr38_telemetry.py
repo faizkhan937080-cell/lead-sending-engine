@@ -41,8 +41,9 @@ def test_wu1_telemetry_counts_fresh_replies_pending_and_rescues_today(pg):
     assert rows[1][-4:] == [2, 2, 1, 1]
 
 
-def test_wu2_the_workflow_keeps_ticking_and_chains_itself_without_touching_the_send_switches():
+def test_wu2_the_workflow_runs_one_tick_and_never_chains_itself_or_touches_the_send_switches():
     t = (HERE / ".github" / "workflows" / "recovery_warmup.yml").read_text()
-    assert "seq 1 10" in t and "1800" in t and "gh workflow run recovery_warmup.yml" in t and "actions: write" in t
+    assert "python -m ops.recovery_warmup" in t and "timeout-minutes: 35" in t and "*/30 * * * *" in t
+    assert "gh workflow run" not in t and "actions: write" not in t and "seq 1 10" not in t       # PR #42: no zombie loop
     assert "vars.ENABLE_WARMUP_RECOVERY == 'true'" in t and "GLOBAL_SEND_ENABLED:" not in t and "DRY_RUN:" not in t
     assert "group: recovery_warmup" in t and "cancel-in-progress: false" in t

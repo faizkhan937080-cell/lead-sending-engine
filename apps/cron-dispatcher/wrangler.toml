@@ -1,0 +1,10 @@
+# Cloudflare Workers free tier (PR #42). Deploy: npx wrangler deploy (from this folder).
+name = "itcodlab-cron-dispatcher"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+GITHUB_REPO = "faizkhan937080-cell/lead-sending-engine"
+
+[triggers]
+crons = ["*/30 * * * *", "17 */2 * * *", "30 15 * * *"]

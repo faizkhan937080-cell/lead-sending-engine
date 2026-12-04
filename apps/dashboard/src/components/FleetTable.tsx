@@ -1,12 +1,12 @@
 "use client";
-/** Mailbox fleet table (PR #32). One job: scannable rows (Email, Stage, Health, Today/Cap, Spam %) and ONE Actions menu per row; Remove hides the row at once. */
+/** Mailbox fleet table (PR #32). One job: scannable rows (Email, Stage, Health, Cold today/Cap, Warm-up today, Spam %) and ONE Actions menu per row; Remove hides the row at once. */
 import { useState, useTransition, type ReactNode } from "react";
 import { changeSender, controlSender, removeMailbox } from "@/actions/fleet";
 import { Dropdown, type Item } from "./Dropdown";
 import { Confirm, Modal } from "./Modal";
 import { Chip } from "./ui";
 
-export type FleetRow = { id: number; email: string; status: string; stage: string; tone: "ok" | "warn" | "fail" | "mute"; tier: string; score: number; today: number; cap: number; spam: number | null; limit: number; ceiling: number; detail: ReactNode };
+export type FleetRow = { id: number; email: string; status: string; stage: string; tone: "ok" | "warn" | "fail" | "mute"; tier: string; score: number; today: number; cap: number; wu: number; peer: number; spam: number | null; limit: number; ceiling: number; detail: ReactNode };
 const MOVABLE = ["INCUBATION", "WARMUP", "ACTIVE", "STANDBY"];
 const WORDS: Record<string, string> = { QUEUED: "Queued. Applies on the next worker run.", ALREADY_QUEUED: "Already queued.", NO_CHANGE: "Nothing to change.", BAD_CAP: "Cap must be a whole number, 0 or more.", ENGINE_OWNED: "Resume it first.", SENDER_REMOVED: "Removed.", NOT_FOUND: "Not found." };
 
@@ -38,7 +38,7 @@ export function FleetTable({ rows }: { rows: FleetRow[] }) {
     <div className="space-y-2">
       <div className="glass overflow-x-auto">
         <table className="w-full min-w-[620px]">
-          <thead><tr><th className="th">Email</th><th className="th">Stage</th><th className="th">Health</th><th className="th">Today / Cap</th><th className="th">Spam %</th><th className="th text-right">Actions</th></tr></thead>
+          <thead><tr><th className="th">Email</th><th className="th">Stage</th><th className="th">Health</th><th className="th">Cold today / Cap</th><th className="th">Warm-up today</th><th className="th">Spam %</th><th className="th text-right">Actions</th></tr></thead>
           <tbody>
             {shown.map((r) => (
               <FragmentRow key={r.id} r={r} open={open === r.id}>
@@ -46,6 +46,7 @@ export function FleetTable({ rows }: { rows: FleetRow[] }) {
                 <td className="td"><Chip tone={r.tone}>{r.stage}</Chip></td>
                 <td className="td">{r.score}/100 <span className="text-xs text-mute">{r.tier}</span></td>
                 <td className="td">{r.today} / {r.cap}</td>
+                <td className="td">{r.wu} sent · {r.peer} replies</td>
                 <td className="td">{r.spam === null ? "n/a" : `${r.spam}%`}</td>
                 <td className="td text-right"><Dropdown label="Actions" items={items(r)} /></td>
               </FragmentRow>
@@ -68,5 +69,5 @@ export function FleetTable({ rows }: { rows: FleetRow[] }) {
 }
 
 function FragmentRow({ r, open, children }: { r: FleetRow; open: boolean; children: ReactNode }) {
-  return (<><tr className="border-t border-line">{children}</tr>{open && <tr className="border-t border-line bg-sub"><td colSpan={6}>{r.detail}</td></tr>}</>);
+  return (<><tr className="border-t border-line">{children}</tr>{open && <tr className="border-t border-line bg-sub"><td colSpan={7}>{r.detail}</td></tr>}</>);
 }

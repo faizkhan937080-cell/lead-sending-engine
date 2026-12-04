@@ -79,10 +79,17 @@ def run(connect_fn, tenant_id="agency_self", *, now=None, key=None, env=None, sm
     return out
 
 
+TICK_LOCK = 72_380_342                                  # PR #42: one tick at a time (Cloudflare trigger + backup cron)
+
+
 def main(env=None, connect_fn=connect):
     env = os.environ if env is None else env
     try:
-        out = run(connect_fn, env.get("TENANT_ID", "agency_self"), key=env.get("FERNET_MASTER_KEY"), env=env)
+        with connect_fn() as lock:                       # session lock, released when this connection closes
+            if not lock.execute("SELECT pg_try_advisory_lock(%s)", (TICK_LOCK,)).fetchone()[0]:
+                log.info("another warm-up tick is running; skipped")
+                return 0
+            out = run(connect_fn, env.get("TENANT_ID", "agency_self"), key=env.get("FERNET_MASTER_KEY"), env=env)
     except Exception as exc:
         fail("ops.recovery_warmup", exc)
         return 1
