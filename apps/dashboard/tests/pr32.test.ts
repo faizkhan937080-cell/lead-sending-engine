@@ -51,24 +51,32 @@ describe.skipIf(!URL_)("remove and re-add against Postgres", () => {
     await w.seed("INSERT INTO leads (tenant_id, email_lower, sticky_sender_id) VALUES ('agency_self', 'x@y.example', $1)", [id]);
     await w.seed("INSERT INTO warmup_reply_queue (replier_sender_id, to_email, orig_message_id, orig_subject, reply_after) VALUES ($1, 'p@q.example', '<m>', 's', now())", [id]);
     expect((await removeSenderNow(a, id)).code).toBe("SENDER_REMOVED");
-    const s = (await w.seed("SELECT status, daily_limit, sender_credentials_enc FROM sender_accounts WHERE id = $1", [id])).rows[0];
-    expect(s).toEqual({ status: "REMOVED", daily_limit: 0, sender_credentials_enc: "gAAAAA-removed-mailbox" });
+    expect((await w.seed("SELECT id FROM sender_accounts WHERE id = $1", [id])).rows).toHaveLength(0);   // no history: hard-deleted, no ghost row
     expect((await w.seed("SELECT sticky_sender_id FROM leads")).rows[0].sticky_sender_id).toBeNull();
     expect(Number((await w.seed("SELECT count(*) AS n FROM warmup_reply_queue")).rows[0].n)).toBe(0);
     const audit = (await w.seed("SELECT metadata_json FROM admin_audit_log WHERE action = 'REMOVE_SENDER'")).rows[0].metadata_json;
-    expect(audit).toMatchObject({ result: "SENDER_REMOVED", from_status: "WARMUP", to_status: "REMOVED", cancelled_replies: 1 });
+    expect(audit).toMatchObject({ result: "SENDER_REMOVED", from_status: "WARMUP", to_status: "DELETED", cancelled_replies: 1 });
     expect(JSON.stringify(audit)).not.toContain("tanu");
     expect((await loadFleet("agency_self")).map((r: any) => r.id)).not.toContain(id);
-    expect((await removeSenderNow(a, id)).code).toBe("ALREADY_REMOVED");
+    expect((await removeSenderNow(a, id)).code).toBe("NOT_FOUND");
     expect((await removeSenderNow(a, 999999)).code).toBe("NOT_FOUND");
   });
-  it("adding the same address again re-activates the removed row; a live address still says ALREADY_EXISTS", async () => {
-    const before = Number((await w.seed("SELECT id FROM sender_accounts WHERE email = 'tanu@gmail.com'")).rows[0].id);
-    expect((await add("tanu@gmail.com")).code).toBe("SENDER_ADDED");
-    const row = (await w.seed("SELECT id, status, sender_credentials_enc FROM sender_accounts WHERE email = 'tanu@gmail.com'")).rows[0];
-    expect(Number(row.id)).toBe(before);
-    expect(row.status).toBe("INCUBATION");
-    expect(row.sender_credentials_enc).not.toBe("gAAAAA-removed-mailbox");
-    expect((await add("tanu@gmail.com")).code).toBe("ALREADY_EXISTS");
+  it("a mailbox WITH history is archived (REMOVED, password wiped), never shown, and re-adding upserts the same row", async () => {
+    const id = Number((await add("keep@gmail.com")).meta?.sender);
+    await w.seed("UPDATE sender_accounts SET status = 'WARMUP', daily_limit = 5 WHERE id = $1", [id]);
+    const lead = Number((await w.seed("INSERT INTO leads (tenant_id, email_lower) VALUES ('agency_self', 'h@y.example') RETURNING id")).rows[0].id);
+    await w.seed("INSERT INTO outreach_messages (tenant_id, lead_id, sender_id, status) VALUES ('agency_self', $1, $2, 'SENT')", [lead, id]);
+    expect((await removeSenderNow(a, id)).code).toBe("SENDER_REMOVED");
+    expect((await w.seed("SELECT status, daily_limit, sender_credentials_enc FROM sender_accounts WHERE id = $1", [id])).rows[0]).toEqual({ status: "REMOVED", daily_limit: 0, sender_credentials_enc: "gAAAAA-removed-mailbox" });
+    expect((await loadFleet("agency_self")).map((r: any) => r.id)).not.toContain(id);
+    expect((await removeSenderNow(a, id)).code).toBe("ALREADY_REMOVED");
+    expect((await add("keep@gmail.com")).code).toBe("SENDER_ADDED");
+    expect(Number((await w.seed("SELECT id FROM sender_accounts WHERE email = 'keep@gmail.com'")).rows[0].id)).toBe(id);
+  });
+  it("a failed/never-started (INCUBATION) mailbox is upserted on re-add, but a live WARMUP one is not overwritten", async () => {
+    await add("early@gmail.com");
+    expect((await add("early@gmail.com")).code).toBe("SENDER_ADDED");
+    await w.seed("UPDATE sender_accounts SET status = 'WARMUP' WHERE email = 'early@gmail.com'");
+    expect((await add("early@gmail.com")).code).toBe("ALREADY_EXISTS");
   });
 });
