@@ -23,3 +23,8 @@ Tips that save time: give passwords only in the dashboard box, one mailbox per l
 Who/how: Faiz, "Sir", Hinglish, short, links as plain URLs, copy-values in code boxes. Project: lead-sending-engine (repo faizkhan937080-cell/lead-sending-engine, Neon, dashboard https://send.itcodlab.com).
 Read first: STATE.md (Live state), tail of CHANGELOG.md, CLAUDE.md, BRAIN_GUIDE.md. Do not update Drive brain docs without the owner's yes (R09).
 Then: current state (PRs merged, mailboxes + statuses, Neon flags, pending list), rules (do only what is asked; never touch safety/, tools/check_pr_rules.py, ci_gate.yml; code never flips DRY_RUN / GLOBAL_SEND_ENABLED / APPROVAL_MODE; Claude never types passwords; commit/PR trailers), and "read STATE.md, say in 3 lines what you understood, ask what to do today".
+
+## v8.0 rules (PR #38, #39)
+- WU1/WU2: warm-up ramp 4-6, 8-12, 14-18, 20-25 per mailbox per day in 30-minute ticks; pair cap 2-3; hold the ramp when recent spam rate > 0%; replies and follow-ups drain independent of the daily lock.
+- BOT1-BOT5: bot_probability never uses reply speed (a 5-second human reply = 0%); 95-100 confirmed (RFC pair, or hard proof + body) goes to Automated / Bots with no handoff lock and no ntfy; 50-94 stays in the human inbox.
+- RB1-RB5: AI Auto-Reply needs GLOBAL + MAILBOX on (default Manual) and THREAD not Manual; Reply Brain is Anthropic Claude only (ANTHROPIC_API_KEY, CLAUDE_REPLY_MODEL); the Copilot model never drafts replies; auto-queue needs 5 checks and has a 2-minute undo.
