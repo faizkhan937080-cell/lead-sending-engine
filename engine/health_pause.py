@@ -13,6 +13,7 @@ from safety.safety_guard import MAX_BOUNCE_RATE, MAX_SPAM_RATE
 WATCHED = ("WARMUP", "ACTIVE")
 PLACEMENT_WINDOW, MIN_PLACEMENT_SAMPLE = 20, 5     # last 20 live checks, at least 5 before judging
 BOUNCE_WINDOW_DAYS, MIN_SENT_FOR_BOUNCE = 7, 20
+WARMUP_MIN_CHECKS, WARMUP_MAX_SPAM = 10, 0.50      # PR #40: warm-up stage only; ACTIVE keeps MAX_SPAM_RATE
 
 
 def spam_rate(conn, sender_id):
@@ -33,10 +34,17 @@ def bounce_rate(conn, sender_id, now):
     return (bounced / sent if sent else 0.0), sent
 
 
-def breach(conn, sender_id, now):
-    """Reason text when a limit is crossed, else None. Too little data is never a breach."""
+def breach(conn, sender_id, now, status="ACTIVE"):
+    """Reason text when a limit is crossed, else None. Too little data is never a breach.
+
+    PR #40: ACTIVE keeps the strict safety_guard spam limit. WARMUP (internal peer mail only) is judged at 50% and
+    only after 10 checks; below that it stays in WARMUP at a recovery pace (engine/warmup.py), never paused for spam.
+    """
     spam, checks = spam_rate(conn, sender_id)
-    if checks >= MIN_PLACEMENT_SAMPLE and spam > MAX_SPAM_RATE:
+    if status == "WARMUP":
+        if checks >= WARMUP_MIN_CHECKS and spam > WARMUP_MAX_SPAM:
+            return f"WARMUP_SPAM_RATE {spam:.3f} over {checks} checks (limit {WARMUP_MAX_SPAM})"
+    elif checks >= MIN_PLACEMENT_SAMPLE and spam > MAX_SPAM_RATE:
         return f"SPAM_RATE {spam:.3f} over {checks} checks (limit {MAX_SPAM_RATE})"
     bounce, sent = bounce_rate(conn, sender_id, now)
     if sent >= MIN_SENT_FOR_BOUNCE and bounce >= MAX_BOUNCE_RATE:
@@ -51,7 +59,7 @@ def sweep(conn, now, tenant_id="agency_self"):
                         "AND (%s::text IS NULL OR tenant_id = %s) ORDER BY id",
                         (list(WATCHED), tenant_id, tenant_id)).fetchall()
     for sender_id, old_status in rows:
-        reason = breach(conn, sender_id, now)
+        reason = breach(conn, sender_id, now, old_status)
         if not reason:
             continue
         conn.execute("UPDATE sender_accounts SET status = 'AUTO_PAUSED', updated_at = now() WHERE id = %s",

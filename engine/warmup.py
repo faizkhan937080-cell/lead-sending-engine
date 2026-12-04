@@ -74,6 +74,8 @@ def warm_tick(conn, send_fn, now, rng=None, env=None, tenant_id="agency_self"):
             continue
         held = warmup_plan.recent_spam(conn, sender["id"], now) and sender["status"] != "ACTIVE"
         done["held"] += held
+        if held:
+            warmup_plan.note_throttle(conn, tenant_id, sender["id"], now)
         opened = conn.execute("SELECT last_warmup_utc_date IS DISTINCT FROM %s FROM sender_accounts WHERE id = %s",
                               (today, sender["id"])).fetchone()[0]
         if opened:
@@ -81,7 +83,7 @@ def warm_tick(conn, send_fn, now, rng=None, env=None, tenant_id="agency_self"):
         if not warmup_plan.in_window(now):
             continue
         day = max(int(sender["warmup_day"]), 1) + (0 if not opened or held or sender["status"] == "ACTIVE" else 1)
-        target = (ALWAYS_ON_PER_DAY if sender["status"] == "ACTIVE" else warmup_plan.HELD_PER_DAY if held
+        target = (ALWAYS_ON_PER_DAY if sender["status"] == "ACTIVE" else warmup_plan.recovery_target(sender["id"], today) if held
                   else warmup_plan.daily_target(day, sender["id"], today))
         per_peer, total = warmup_plan.todays_counts(conn, sender["id"], today, tenant_id)
         for _ in range(warmup_plan.tick_quota(rng, target, total, now)):
