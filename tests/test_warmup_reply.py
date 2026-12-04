@@ -23,10 +23,10 @@ def mids(n):
     return [m for m in out if warmup_reply.wants_reply(m)][:n], [m for m in out if not warmup_reply.wants_reply(m)][:n]
 
 
-def test_roughly_half_get_a_reply_and_the_choice_is_stable():
+def test_35_to_45_percent_get_a_reply_and_the_choice_is_stable():
     ids = [new_message_id("a@gmail.com") for _ in range(400)]
     share = sum(warmup_reply.wants_reply(m) for m in ids) / 400
-    assert 0.4 < share < 0.6 and all(warmup_reply.wants_reply(m) == warmup_reply.wants_reply(m) for m in ids)
+    assert 0.33 < share < 0.47 and all(warmup_reply.wants_reply(m) == warmup_reply.wants_reply(m) for m in ids)
 
 
 def test_reply_is_queued_1_to_4_hours_ahead_once(pg):
@@ -70,7 +70,7 @@ def test_runner_sends_a_due_reply_once_and_never_sleeps_long(pg):
     smtp, slept = FakeSMTPServer(), []
     out = recovery_warmup.run(Tracker(pg), now=NOW, key=sender_kit.KEY, env=ENV, smtp_factory=smtp,
                               rng=random.Random(1), sleep=slept.append, imap_factory=NOIMAP)
-    assert out["warmup"]["replies"] == 1 and smtp.messages[0]["In-Reply-To"] == yes[0]
+    assert out["warmup"]["replies"] == 1 and [m["In-Reply-To"] for m in smtp.messages if m["In-Reply-To"]] == [yes[0]]
     assert pg.execute("SELECT count(*) FROM warmup_reply_queue WHERE sent_at_utc IS NOT NULL").fetchone()[0] == 1
     again = recovery_warmup.run(Tracker(pg), now=NOW, key=sender_kit.KEY, env=ENV, smtp_factory=FakeSMTPServer(),
                                 rng=random.Random(1), sleep=slept.append, imap_factory=NOIMAP)

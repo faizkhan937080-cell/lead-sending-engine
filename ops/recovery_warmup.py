@@ -1,7 +1,7 @@
 """Recovery + warm-up runner (X15, L9, X14). One job: one scheduled pass of both, off the DB clock.
 
 1. engine.recovery.reconcile: settle rows stuck in SENDING (IMAP lookup, no DB session open).
-2. engine.warmup.warm_round: only while GLOBAL_SEND_ENABLED is on and DRY_RUN is off. The round runs in
+2. engine.warmup.warm_tick (30-min micro-tick, PR #38): only while GLOBAL_SEND_ENABLED is on and DRY_RUN is off. The round runs in
    one short DB session and only QUEUES the messages; the SMTP sends happen after the session is closed.
 """
 import os
@@ -48,7 +48,7 @@ def _send_all(queued, key, smtp_factory, jitter):
         outcome, _ = dispatch.smtp_send(sender, sender_state.password_of(sender, key), msg, smtp_factory)
         failed += outcome != "sent"
         if outcome == "sent" and row_id:
-            sent_rows.append(row_id)
+            sent_rows.append((row_id, msg["Message-ID"]))
     return failed, sent_rows
 
 
@@ -63,17 +63,18 @@ def run(connect_fn, tenant_id="agency_self", *, now=None, key=None, env=None, sm
         if not is_global_send_enabled(conn) or read_flag(conn, "DRY_RUN", True):
             out["warmup"] = "skipped_sending_off"
             return out
-        done = warmup.warm_round(conn, lambda sender, msg: queued.append((sender, msg, None)), now, rng, env,
-                                 tenant_id)
-        for row_id, sid, to, mid, subject in warmup_reply.due(conn, now, tenant_id):
+        done = warmup.warm_tick(conn, lambda sender, msg: queued.append((sender, msg, None)), now, rng, env,
+                                tenant_id)
+        for row_id, sid, to, mid, subject, kind, root in warmup_reply.due(conn, now, tenant_id):   # own queue: no daily lock
             sender = sender_state.load_sender(conn, sid)
-            queued.append((sender, warmup_reply.build_reply(sender, to, mid, subject, rng, env), row_id))
+            queued.append((sender, warmup_reply.build_reply(sender, to, mid, subject, rng, env, kind, root), row_id))
     queued.sort(key=lambda q: q[0]["id"])
     failed, sent_rows = _send_all(queued, key, smtp_factory, jitter)
     with session(connect_fn, tenant_id) as conn:
-        warmup_reply.mark_sent(conn, sent_rows, now)
+        followups = warmup_reply.mark_sent(conn, sent_rows, now, rng, tenant_id)
         ops_events.emit(conn, "recovery_warmup", "warmup_round", done.get("sent", 0) - failed, tenant_id=tenant_id)
         ops_events.emit(conn, "recovery_warmup", "replies_sent", len(sent_rows), tenant_id=tenant_id)
+        ops_events.emit(conn, "recovery_warmup", "followups_queued", followups, tenant_id=tenant_id)
     out["warmup"] = {**done, "failed": failed, "replies": len(sent_rows)}
     return out
 

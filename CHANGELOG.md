@@ -182,3 +182,8 @@ Append-only PR history. Never edit or delete existing lines; add new entries at 
 - Changed: next/font Plus Jakarta Sans, Inter, JetBrains Mono; unified light theme tokens, styled selects/checkboxes/scrollbars/tables/KPI cards, sticky nav with active pill. tests/test_dashboard_rules.py exempts only lib/copilot/edge-tts.ts from the WebSocket ban (server side, one socket per voice request).
 - Safety: dashboard only; no engine, schema or safety/ change; 0 leads APPROVED.
 - Added (same PR): Day / Night toggle beside Refresh (lib/theme.ts, ThemeToggle.tsx); CSS-variable palettes (day #F8FAFC/#FFFFFF, night #09090B/#121216), class-based dark mode across all screens, chips, tables, selects, scrollbars and the Copilot drawer; pre-paint boot script avoids a white flash; choice kept in localStorage itcodlab-theme.
+## PR #38 - 2026-12-04 - Warm-up ramp, two-way replies, bot detection
+- Added: engine/warmup_plan.py (ramp bands, pair cap 2-3, 30-min ticks 1-2 sends with 15-45s jitter, hold on recent spam), warmup_sends ledger, two-turn follow-ups, analytics/warmup_stats.py (Warm-Up Sent Today, Peer Replies Sent Today, Pending Reply Queue, Spam Rescues) in /fleet drawer and the Lead Sending Mirror.
+- Added: engine/bot_detector.py + bot_rules.py + bot_actions.py (headers, envelope and body only; a 5-second human reply scores 0%); migration 019 (bot columns on approval_queue, bot_feedback_rules); BotRing, Automated / Bots tab, Confirm Bot / Mark as Human, Approve Referred Contact.
+- Changed: recovery_warmup workflow ticks every 30 minutes and chains itself; CHALLENGE_SKIPPED is a protected lead status.
+- Safety: safety/safety_guard.py untouched; 0 leads APPROVED; send gates and graduation floor unchanged.

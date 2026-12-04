@@ -1,6 +1,8 @@
 name: recovery_warmup
 
-# Settles stuck sends and runs the private warm-up every 30 minutes.
+# Settles stuck sends and runs the private warm-up as 30-minute micro-ticks (PR #38).
+# GitHub's own */30 cron is best-effort and in practice fires about once a day, so one run keeps ticking every
+# 30 minutes for ~5 hours and then starts the next run itself (cron remains the restart if the chain ever breaks).
 # Off until the repo variable ENABLE_WARMUP_RECOVERY is "true".
 on:
   schedule:
@@ -9,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: recovery_warmup
@@ -18,7 +21,7 @@ jobs:
   run:
     if: ${{ vars.ENABLE_WARMUP_RECOVERY == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 345
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       FERNET_MASTER_KEY: ${{ secrets.FERNET_MASTER_KEY }}
@@ -31,4 +34,17 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements.txt
-      - run: python -m ops.recovery_warmup
+      - name: Tick every 30 minutes
+        run: |
+          for i in $(seq 1 10); do
+            start=$(date +%s)
+            python -m ops.recovery_warmup || echo "tick $i failed (see log above)"
+            [ "$i" -lt 10 ] || break
+            left=$(( 1800 - ( $(date +%s) - start ) ))
+            [ "$left" -gt 0 ] && sleep "$left"
+          done
+      - name: Start the next chained run
+        if: ${{ always() && vars.ENABLE_WARMUP_RECOVERY == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run recovery_warmup.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.ref_name }}" || true

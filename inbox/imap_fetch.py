@@ -86,11 +86,20 @@ class ImapBox:
             return None
         return self._search(f'HEADER {header} "{value}"')
 
-    def rescue(self, uid):
-        """Not-Spam rescue: copy one message from Spam to INBOX, then remove it from Spam. True when done."""
+    def mark(self, kind, uid, flagged=False):
+        """Positive signals on one of OUR warm-up mails: read (\\Seen), and sometimes starred (\\Flagged)."""
+        name = self.names.get(kind)
+        if not name or self.imap.select(f'"{name}"')[0] != "OK":
+            return False
+        flags = "(\\Seen \\Flagged)" if flagged else "(\\Seen)"
+        return self.imap.uid("STORE", str(uid), "+FLAGS", flags)[0] == "OK"
+
+    def rescue(self, uid, flagged=False):
+        """Not-Spam rescue: mark read (and maybe star), copy one message from Spam to INBOX, remove it from Spam."""
         name = self.names.get("spam")
         if not name or self.imap.select(f'"{name}"')[0] != "OK":
             return False
+        self.imap.uid("STORE", str(uid), "+FLAGS", "(\\Seen \\Flagged)" if flagged else "(\\Seen)")
         if self.imap.uid("COPY", str(uid), f'"{self.names["inbox"]}"')[0] != "OK":
             return False
         self.imap.uid("STORE", str(uid), "+FLAGS", "(\\Deleted)")

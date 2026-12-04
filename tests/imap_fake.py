@@ -40,7 +40,11 @@ class FakeImap:
         if cmd == "COPY":
             return self._copy(int(args[0]), args[1].strip('"'))
         if cmd == "STORE":
-            self.deleted = getattr(self, "deleted", set()) | {(self.cur, int(args[0]))}
+            if "Deleted" in args[-1]:
+                self.deleted = getattr(self, "deleted", set()) | {(self.cur, int(args[0]))}
+            else:
+                self.flags = getattr(self, "flags", {})
+                self.flags.setdefault((self.cur, int(args[0])), set()).update(re.findall(r"\\(\w+)", args[-1]))
             return "OK", [b""]
         return self._search(*args) if cmd == "SEARCH" else self._fetch(*args)
 

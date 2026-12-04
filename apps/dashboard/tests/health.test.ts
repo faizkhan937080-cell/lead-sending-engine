@@ -37,7 +37,7 @@ describe("graduation meter (same rule as engine/graduation.py)", () => {
     expect(graduation({ ...ok, spanDays: 5 }).passed).toBe(false);
   });
   it("ramp grows one a day up to twenty", () => {
-    expect([0, 1, 40].map(rampToday)).toEqual([2, 3, 20]);
+    expect([1, 3, 4, 7, 8, 11, 12, 40].map(rampToday)).toEqual(["4-6", "4-6", "8-12", "8-12", "14-18", "14-18", "20-25", "20-25"]);
   });
 });
 

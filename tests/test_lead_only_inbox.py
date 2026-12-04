@@ -8,7 +8,7 @@ SENDERS = ["noreply@brand.example", "no-reply@brand.example", "donotreply@brand.
            "marketing@brand.example", "promo@brand.example", "notifications@brand.example", "updates@brand.example",
            "mailer-daemon@brand.example", "no-reply@accounts.google.com", "alerts@google.com"]
 HEADERS = [{"List_Unsubscribe": "<mailto:u@x.example>"}, {"Precedence": "bulk"}, {"Precedence": "junk"},
-           {"Precedence": "list"}, {"Auto_Submitted": "auto-generated"}, {"X_Auto_Response_Suppress": "All"}]
+           {"Precedence": "list"}, {"X_Auto_Response_Suppress": "All"}]
 
 
 def run(pg, sid, mail):
@@ -28,6 +28,13 @@ def test_bulk_headers_drop_even_mail_from_a_lead_address(pg, headers):
     sid, _ = world(pg)
     assert run(pg, sid, inbound("p1@co1.example", **headers)) in ("PROMO_DROPPED", "AUTO_IGNORED")
     assert one(pg, "SELECT count(*) FROM approval_queue") == 0
+
+
+def test_pr38_auto_submitted_alone_is_only_a_possible_bot_so_a_human_still_sees_it(pg):
+    sid, _ = world(pg)
+    out = run(pg, sid, inbound("p1@co1.example", Auto_Submitted="auto-generated", In_Reply_To="<o1@gmail.example>"))
+    assert out not in ("PROMO_DROPPED", "AUTO_IGNORED")
+    assert one(pg, "SELECT bot_probability FROM approval_queue") == 60 and one(pg, "SELECT intent_class FROM approval_queue") != "BOT"
 
 
 def test_non_lead_senders_are_not_saved_even_if_human(pg):

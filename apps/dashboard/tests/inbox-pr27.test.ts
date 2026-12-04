@@ -13,7 +13,7 @@ const tx = (rows: Record<string, unknown[]>) => ({
 }) as never;
 
 describe("PR27 inbox", () => {
-  it("has the six triage tabs", () => expect(Object.values(VIEWS)).toEqual(["Interested", "Needs Review", "Referral", "OOO", "Not Interested", "DNC"]));
+  it("has the seven triage tabs", () => expect(Object.values(VIEWS)).toEqual(["Interested", "Needs Review", "Referral", "OOO", "Not Interested", "DNC", "Automated / Bots"]));
   it("SLA states", () => {
     expect(slaState("PENDING", null, 10)).toBe("WAITING");
     expect(slaState("PENDING", null, 31)).toBe("BREACHED");

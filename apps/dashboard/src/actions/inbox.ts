@@ -6,6 +6,7 @@ import { loadTimeline } from "../lib/queries/inbox";
 import { recordFeedback } from "../lib/ml-feedback";
 import { wakeWorker } from "../lib/services/commands";
 import * as inbox from "../lib/services/inbox";
+import * as bots from "../lib/services/bots";
 import * as people from "../lib/services/inbox-people";
 import { runMutation } from "../lib/services/outcome";
 
@@ -42,6 +43,16 @@ export const markDncMany = async (list: number[]) => {
 };
 export const adoptReferral = async (id: number) =>
   done(await guarded((a) => runMutation(a, "ADOPT_REFERRAL", String(id), (c) => people.adoptReferral(c, a, id))));
+export const confirmBot = async (id: number) => {
+  const out = await guarded(async (a) => { const o = await runMutation(a, "CONFIRM_BOT", String(id), (c) => bots.confirmBot(c, a, id)); await recordFeedback(a, { source: "INBOX_REPLY", category: "bot", action: "bot_confirm" }); return o; });
+  return done(out);
+};
+export const markHuman = async (id: number) => {
+  const out = await guarded(async (a) => { const o = await runMutation(a, "MARK_HUMAN", String(id), (c) => bots.markHuman(c, a, id)); await recordFeedback(a, { source: "INBOX_REPLY", category: "bot", action: "bot_human" }); return o; });
+  return done(out);
+};
+export const approveReferred = async (id: number) =>
+  done(await guarded((a) => runMutation(a, "APPROVE_REFERRED", String(id), (c) => bots.approveReferred(c, a, id))));
 export const subsequence = async (id: number, kind: string, step = 0) =>
   done(await guarded((a) => runMutation(a, "SUBSEQUENCE", String(id), (c) => people.startSubsequence(c, id, kind, step))));
 
