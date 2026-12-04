@@ -9,6 +9,7 @@ export const VIEWS = {
   ooo: "OOO",
   notint: "Not Interested",
   dnc: "DNC",
+  bots: "Automated / Bots",
 } as const;
 export type ViewKey = keyof typeof VIEWS;
 export const PAGE = 50;
@@ -25,6 +26,7 @@ const WHERE: Record<ViewKey, string> = {
   ooo: `a.intent_class = 'OOO' AND ${OPEN}`,
   notint: `${NOISE} AND coalesce(a.tag, '') = 'NOT_INTERESTED' AND NOT ${SUPPRESSED}`,
   dnc: `${NOISE} AND ${SUPPRESSED}`,
+  bots: `a.intent_class = 'BOT' AND ${NOISE} AND a.archived_at_utc IS NULL`,
 };
 export const isView = (v: string): v is ViewKey => v in VIEWS;
 const FROM = "approval_queue a LEFT JOIN leads l ON l.id = a.lead_id";
@@ -32,7 +34,8 @@ const FROM = "approval_queue a LEFT JOIN leads l ON l.id = a.lead_id";
 export async function loadInbox(tenant: string, view: ViewKey, before?: number) {
   const rows = await withTenant(tenant, async (c) => (await c.query(
     `SELECT a.id, a.lead_id, a.intent_class, a.status, a.tag, a.latest_msg_id, a.created_at, a.read_at_utc, a.snoozed_until_utc,
-            left(a.reply_visible_text, 300) AS preview, l.full_name, l.company_name, l.status AS lead_status, l.deal_stage
+            left(a.reply_visible_text, 300) AS preview, l.full_name, l.company_name, l.status AS lead_status, l.deal_stage,
+            a.bot_probability, a.bot_type, a.bot_evidence, a.bot_override, a.bot_referral->>'email' IS NOT NULL AS has_referral, a.bot_referral->>'name' AS referral_name
        FROM ${FROM}
       WHERE ${WHERE[view]} AND ($1::bigint IS NULL OR a.id < $1) ORDER BY a.id DESC LIMIT ${PAGE + 1}`, [before ?? null])).rows, true);
   const page = rows.slice(0, PAGE).map((r) => {
@@ -52,7 +55,7 @@ export async function viewCounts(tenant: string): Promise<Record<ViewKey, number
 /** One chronological thread (our emails, their replies, the owner's hand-typed replies) plus the latest delivery state. */
 export async function loadTimeline(tenant: string, approvalId: number) {
   return withTenant(tenant, async (c) => {
-    const item = (await c.query("SELECT a.lead_id, a.reply_visible_text, a.intent_class, a.created_at, a.latest_msg_id, a.status, s.email AS mailbox, s.display_name AS sender_name, l.email_lower AS lead_email FROM approval_queue a LEFT JOIN sender_accounts s ON s.id = a.sender_id LEFT JOIN leads l ON l.id = a.lead_id WHERE a.id = $1", [approvalId])).rows[0];
+    const item = (await c.query("SELECT a.lead_id, a.reply_visible_text, a.intent_class, a.created_at, a.latest_msg_id, a.status, a.bot_probability, a.bot_type, a.bot_evidence, s.email AS mailbox, s.display_name AS sender_name, l.email_lower AS lead_email FROM approval_queue a LEFT JOIN sender_accounts s ON s.id = a.sender_id LEFT JOIN leads l ON l.id = a.lead_id WHERE a.id = $1", [approvalId])).rows[0];
     if (!item?.lead_id) return { item: item ?? null, lead: null, emails: [], replies: [], thread: [], delivery: null, subject: "" };
     const lead = (await c.query("SELECT id, full_name, company_name, signal_category, source_platform, lead_score, linkedin_note_at_utc, status, deal_stage, audit_fact FROM leads WHERE id = $1", [item.lead_id])).rows[0];
     const emails = (await c.query("SELECT touch_number, subject, left(body_text, 1500) AS body, status, sent_at_utc FROM outreach_messages WHERE lead_id = $1 ORDER BY touch_number LIMIT 20", [item.lead_id])).rows;

@@ -4,6 +4,7 @@ Everything here is zero-PII: senders are shown as sender_<id>, never by address.
 """
 from datetime import timedelta
 
+from analytics import warmup_stats
 from safety.safety_guard import MAX_BOUNCE_RATE, clamp_daily_limit
 
 
@@ -13,9 +14,12 @@ def mailboxes(conn, now):
         "count(m.id) FILTER (WHERE m.status IN ('SENT', 'BOUNCED')), count(m.id) FILTER (WHERE m.status = 'BOUNCED') "
         "FROM sender_accounts s LEFT JOIN outreach_messages m ON m.sender_id = s.id AND m.sent_at_utc > %s "
         "GROUP BY s.id ORDER BY s.id", (now - timedelta(days=14),)).fetchall()
+    warm = warmup_stats.today(conn, now.date())
+    blank = {"warmup_sent": 0, "peer_replies": 0, "pending_queue": 0, "spam_rescues": 0}
     return [{"sender": f"sender_{i}", "status": st, "provider": prov, "pool": pool,
              "sent_today": sent_t, "daily_cap": clamp_daily_limit(prov, lim), "warmup_day": day,
-             "sent_14d": sent, "bounce_rate_14d_pct": round(100.0 * b / sent, 2) if sent else 0.0}
+             "sent_14d": sent, "bounce_rate_14d_pct": round(100.0 * b / sent, 2) if sent else 0.0,
+             **warm.get(i, blank)}
             for i, st, prov, pool, lim, sent_t, day, sent, b in rows]
 
 

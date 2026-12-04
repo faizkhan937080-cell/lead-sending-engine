@@ -1,5 +1,6 @@
 "use client";
 /** Prospect drawer (SD15, PR #27, PR #30). One job: signal, audit, mailbox, the full thread, the reply composer, deal stage, actions. */
+import { BotRing } from "./BotRing";
 import { useEffect, useState } from "react";
 import { openTimeline } from "@/actions/inbox";
 import { ReplyActions } from "./ReplyActions";
@@ -22,7 +23,7 @@ export function TimelineDrawer({ id, onClose, onDone }: { id: number; onClose: (
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-ink/30 backdrop-blur-sm" onClick={onClose}>
       <aside className="glass-solid h-full w-full max-w-2xl overflow-y-auto p-4" onClick={(e) => e.stopPropagation()} aria-label="Prospect timeline">
-        <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-semibold">Conversation</h2>
+        <div className="mb-3 flex items-center justify-between"><h2 className="flex items-center gap-2 text-base font-semibold">Conversation{t?.item && <BotRing p={t.item.bot_probability ?? null} type={t.item.bot_type} evidence={t.item.bot_evidence} />}</h2>
           <div className="flex gap-2"><button className="btn-ghost min-h-[36px] px-3" onClick={() => setTick(tick + 1)}>Refresh</button><button className="btn-ghost min-h-[36px] px-3" onClick={onClose}>Close</button></div></div>
         {t === undefined && <p className="text-sm text-mute">Loading</p>}
         {t === null && <p className="text-sm text-mute">Could not load this item.</p>}

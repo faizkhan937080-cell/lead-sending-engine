@@ -79,7 +79,7 @@ def run_checks(conn):
     add_sender(conn, key, "warm.one@gmail.com", "WARMUP", 3)
     add_sender(conn, key, "warm.two@gmail.com", "WARMUP", 3)
     sent = []
-    warm = warmup.warm_round(conn, lambda s, m: sent.append(m), when, env={"WARMUP_HMAC_KEY": "smoke-key"})
+    warm = warmup.warm_tick(conn, lambda s, m: sent.append(m), when.replace(hour=12, minute=0), env={"WARMUP_HMAC_KEY": "smoke-key"})
     results.append(("warm-up exchanged tokened emails", warm["sent"] > 0 and all(m[warmup.TOKEN_HEADER] for m in sent)))
     return results
 

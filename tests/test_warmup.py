@@ -22,8 +22,10 @@ def test_x14_token_is_an_hmac_of_the_message_id():
         warmup.warmup_token("<a@gmail.com>", {})
 
 
-def test_volume_and_graduation_rules():
-    assert [warmup.daily_volume(d) for d in (0, 1, 5, 40)] == [2, 3, 7, 20]
+def test_ramp_bands_follow_the_free_gmail_safe_plan():
+    from engine import warmup_plan
+    for day, lo, hi in ((1, 4, 6), (3, 4, 6), (4, 8, 12), (7, 8, 12), (8, 14, 18), (11, 14, 18), (12, 20, 25), (40, 20, 25)):
+        assert all(lo <= warmup_plan.daily_target(day, sid, "2026-03-10") <= hi for sid in range(1, 30))
 
 
 def checks(pg, sid, n, days, spam=0):
@@ -41,13 +43,13 @@ def test_peers_stay_inside_their_geo_pool():
     assert pairs == {(1, 2), (2, 4), (4, 1)}                      # lonely IN sender has no peer
 
 
-def test_warm_round_sends_tokened_messages_and_advances_days(pg):
+def test_warm_tick_sends_tokened_messages_and_advances_days(pg):
     add_sender(pg, "one@gmail.com", status="INCUBATION")
     two = add_sender(pg, "two@gmail.com", status="WARMUP", warmup_day=13)
     checks(pg, two, 12, 15)
     sent = []
-    done = warmup.warm_round(pg, lambda s, m: sent.append((s["email"], m)), NOW, env=ENV)
-    assert done["sent"] == warmup.daily_volume(0) + warmup.daily_volume(13) and done["graduated"] == 1
+    done = warmup.warm_tick(pg, lambda s, m: sent.append((s["email"], m)), NOW, env=ENV)
+    assert 2 <= done["sent"] == len(sent) <= 4 and done["graduated"] == 1
     for who, msg in sent:
         assert msg.get_content_type() == "text/plain" and msg["Message-ID"].endswith(who.split("@")[1] + ">")
         assert warmup.is_warmup_message(msg["Message-ID"], msg[warmup.TOKEN_HEADER], ENV)
@@ -56,34 +58,37 @@ def test_warm_round_sends_tokened_messages_and_advances_days(pg):
     assert states == {"one@gmail.com": "WARMUP:1", "two@gmail.com": "ACTIVE:14"}
 
 
-def test_warm_round_runs_once_per_utc_day(pg):
+def test_the_day_counter_moves_once_per_utc_day_however_many_ticks_run(pg):
     add_sender(pg, "one@gmail.com", status="WARMUP")
     add_sender(pg, "two@gmail.com", status="WARMUP")
-    first = warmup.warm_round(pg, lambda s, m: None, NOW, env=ENV)
-    assert first["sent"] > 0 and warmup.warm_round(pg, lambda s, m: None, NOW, env=ENV)["sent"] == 0
-    assert warmup.warm_round(pg, lambda s, m: None, NOW + timedelta(days=1), env=ENV)["sent"] > 0
+    sent = [warmup.warm_tick(pg, lambda s, m: None, NOW + timedelta(minutes=m), env=ENV)["sent"] for m in (0, 30, 60)]
+    assert sent[0] > 0 and sum(sent) > sent[0]                        # a day is spread over many ticks
+    assert {d for (d,) in pg.execute("SELECT warmup_day FROM sender_accounts")} == {1}
+    warmup.warm_tick(pg, lambda s, m: None, NOW + timedelta(days=1), env=ENV)
+    assert {d for (d,) in pg.execute("SELECT warmup_day FROM sender_accounts")} == {2}
 
 
 def test_always_on_one_to_one_for_active_senders(pg):
     add_sender(pg, "one@gmail.com", status="ACTIVE")
     add_sender(pg, "two@gmail.com", status="ACTIVE")
     sent = []
-    done = warmup.warm_round(pg, lambda s, m: sent.append(1), NOW, env=ENV)
-    assert done["sent"] == 2 * warmup.ALWAYS_ON_PER_DAY and done["graduated"] == 0
+    for minutes in range(0, 600, 30):                     # a long day of ticks never exceeds the always-on quota
+        warmup.warm_tick(pg, lambda s, m: sent.append(1), NOW + timedelta(minutes=minutes), env=ENV)
+    assert len(sent) == 2 * warmup.ALWAYS_ON_PER_DAY
 
 
 def test_paused_senders_do_not_warm(pg):
     add_sender(pg, "one@gmail.com", status="AUTH_PAUSED")
     add_sender(pg, "two@gmail.com", status="THROTTLE_COOLDOWN")
-    assert warmup.warm_round(pg, lambda s, m: None, NOW, env=ENV)["sent"] == 0
+    assert warmup.warm_tick(pg, lambda s, m: None, NOW, env=ENV)["sent"] == 0
 
 
-def graduate(pg, **kw):
+def graduate(pg, after_days=0, **kw):
     sid = add_sender(pg, "one@gmail.com", status="WARMUP", warmup_day=kw.pop("day", 14))
     add_sender(pg, "two@gmail.com", status="WARMUP", warmup_day=2)
     if kw:
         checks(pg, sid, **kw)
-    warmup.warm_round(pg, lambda s, m: None, NOW, env=ENV)
+    warmup.warm_tick(pg, lambda s, m: None, NOW + timedelta(days=after_days), env=ENV)
     return pg.execute("SELECT status FROM sender_accounts WHERE id = %s", (sid,)).fetchone()[0]
 
 
@@ -104,7 +109,7 @@ def test_inbox_share_below_95_percent_keeps_warmup(pg):
 
 
 def test_enough_real_checks_and_95_percent_inbox_graduates(pg):
-    assert graduate(pg, n=20, days=20, spam=1) == "ACTIVE"
+    assert graduate(pg, after_days=5, n=20, days=20, spam=1) == "ACTIVE"      # spam older than 3 days no longer holds the ramp
 
 
 def test_sd14_seed_logger_and_classifier(pg):

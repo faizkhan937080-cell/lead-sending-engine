@@ -21,6 +21,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
     <Page title="Replies" sub="Real replies only. Reply within 30 minutes; green under 15, amber to 30, red after."
       controls={<>
         {mode === "live" && counts && <Dropdown label={`Filter: ${VIEWS[view]}`} items={(Object.keys(VIEWS) as ViewKey[]).map((k) => ({ label: `${VIEWS[k]} (${counts[k]})`, href: `/inbox?view=${k}`, checked: k === view }))} />}
+        {mode === "live" && counts && <Link className={view === "bots" ? "btn" : "btn-ghost"} href="/inbox?view=bots">Automated / Bots ({counts.bots})</Link>}
         <Dropdown label="Preview Mode" items={MODES.map((m) => ({ label: m.label, href: m.key === "live" ? "/inbox" : `/inbox?mode=${m.key}`, checked: m.key === mode }))} />
       </>}>
       <NtfyStatus connected={ntfy.connected} dashboard={ntfy.dashboard} />

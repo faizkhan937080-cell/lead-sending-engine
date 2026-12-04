@@ -1,4 +1,4 @@
-"""Warm-up (L9, X14). One job: private peer warm-up + always-on 1:1 warm-up between OUR mailboxes.
+"""Warm-up (L9, X14, PR #38). One job: private peer warm-up + always-on 1:1 warm-up between OUR mailboxes.
 
 New senders spend at least 14 days exchanging short natural emails with other senders in the same
 geo_pool. Every warm-up email carries X-Warmup-Token = HMAC(WARMUP_HMAC_KEY, Message-ID) so our
@@ -12,7 +12,7 @@ import random
 from datetime import timezone
 
 from copy_engine.mime_builder import build_message, new_message_id
-from engine import graduation, warmup_text
+from engine import graduation, warmup_plan, warmup_text
 from senders.sender_state import load_sender
 
 ALWAYS_ON_PER_DAY = 2
@@ -35,11 +35,6 @@ def is_warmup_message(message_id, token, env=None):
     return bool(token) and hmac.compare_digest(warmup_token(message_id, env), str(token))
 
 
-def daily_volume(warmup_day):
-    """Peer emails to send today: starts at 2, grows by one a day, never above 20."""
-    return min(2 + max(int(warmup_day), 0), 20)
-
-
 def peers_for(senders):
     """[(from, to)] one outgoing pair per sender, to the next sender in the same geo_pool."""
     pairs, pools = [], {}
@@ -58,27 +53,56 @@ def build_warm_message(sender, peer, rng, env=None, used=None):
                          extra_headers={TOKEN_HEADER: warmup_token(mid, env)})
 
 
-def warm_round(conn, send_fn, now, rng=None, env=None, tenant_id=None):
-    """One day of warm-up for every WARMUP/INCUBATION/ACTIVE sender; returns counts."""
-    rng, done, used = rng or random.Random(), {"sent": 0, "graduated": 0}, set()
+def warm_tick(conn, send_fn, now, rng=None, env=None, tenant_id="agency_self"):
+    """One 30-minute micro-tick (WU2): each mailbox sends 1-2 fresh mails to a peer, paced over the day.
+
+    The first tick of a UTC day opens the day (warmup_day + 1, graduation check) unless the mailbox has recent
+    spam: then it holds the day, sends the minimum and the reply/rescue work goes first.
+    """
+    rng, done = rng or random.Random(), {"sent": 0, "graduated": 0, "held": 0}
     today = now.astimezone(timezone.utc).date()
-    rows = conn.execute(
-        "SELECT id FROM sender_accounts WHERE status IN ('INCUBATION', 'WARMUP', 'ACTIVE') "
-        "AND (last_warmup_utc_date IS NULL OR last_warmup_utc_date < %s) "
-        "AND (%s::text IS NULL OR tenant_id = %s) ORDER BY id", (today, tenant_id, tenant_id)).fetchall()
+    rows = conn.execute("SELECT id FROM sender_accounts WHERE status IN ('INCUBATION', 'WARMUP', 'ACTIVE') "
+                        "AND tenant_id = %s ORDER BY id", (tenant_id,)).fetchall()
     senders = [load_sender(conn, r[0]) for r in rows]
-    for sender, peer in peers_for(senders):
-        warming = sender["status"] != "ACTIVE"
-        for _ in range(daily_volume(sender["warmup_day"]) if warming else ALWAYS_ON_PER_DAY):
+    pools = {}
+    for s in senders:
+        pools.setdefault(s["geo_pool"], []).append(s)
+    used = set()
+    for sender in senders:
+        peers = [p for p in pools[sender["geo_pool"]] if p["id"] != sender["id"]]
+        if not peers:
+            continue
+        held = warmup_plan.recent_spam(conn, sender["id"], now) and sender["status"] != "ACTIVE"
+        done["held"] += held
+        opened = conn.execute("SELECT last_warmup_utc_date IS DISTINCT FROM %s FROM sender_accounts WHERE id = %s",
+                              (today, sender["id"])).fetchone()[0]
+        if opened:
+            _open_day(conn, sender, today, held, done)
+        if not warmup_plan.in_window(now):
+            continue
+        day = max(int(sender["warmup_day"]), 1) + (0 if not opened or held or sender["status"] == "ACTIVE" else 1)
+        target = (ALWAYS_ON_PER_DAY if sender["status"] == "ACTIVE" else warmup_plan.HELD_PER_DAY if held
+                  else warmup_plan.daily_target(day, sender["id"], today))
+        per_peer, total = warmup_plan.todays_counts(conn, sender["id"], today, tenant_id)
+        for _ in range(warmup_plan.tick_quota(rng, target, total, now)):
+            open_peers = [p for p in peers if per_peer.get(p["id"], 0) < warmup_plan.pair_cap(sender["id"], p["id"], today)]
+            if not open_peers:
+                break
+            peer = min(open_peers, key=lambda p: (per_peer.get(p["id"], 0), rng.random()))
             send_fn(sender, build_warm_message(sender, peer, rng, env, used))
+            per_peer[peer["id"]] = per_peer.get(peer["id"], 0) + 1
+            warmup_plan.record(conn, tenant_id, sender["id"], peer["id"], "FRESH", today)
             done["sent"] += 1
-        if warming:
-            day = sender["warmup_day"] + 1
-            status = "ACTIVE" if graduation.passes(conn, sender["id"], day) else "WARMUP"
-            done["graduated"] += status == "ACTIVE"
-            conn.execute("UPDATE sender_accounts SET warmup_day = %s, status = %s, "
-                         "verified_placement_pass = (%s = 'ACTIVE'), updated_at = now() WHERE id = %s",
-                         (day, status, status, sender["id"]))
-        conn.execute("UPDATE sender_accounts SET last_warmup_utc_date = %s WHERE id = %s",
-                     (today, sender["id"]))
     return done
+
+
+def _open_day(conn, sender, today, held, done):
+    """First tick of a UTC day: day counter, graduation, date stamp."""
+    if sender["status"] != "ACTIVE" and not held:
+        day = sender["warmup_day"] + 1
+        status = "ACTIVE" if graduation.passes(conn, sender["id"], day) else "WARMUP"
+        done["graduated"] += status == "ACTIVE"
+        conn.execute("UPDATE sender_accounts SET warmup_day = %s, status = %s, "
+                     "verified_placement_pass = (%s = 'ACTIVE'), updated_at = now() WHERE id = %s",
+                     (day, status, status, sender["id"]))
+    conn.execute("UPDATE sender_accounts SET last_warmup_utc_date = %s WHERE id = %s", (today, sender["id"]))

@@ -30,9 +30,11 @@ def overview(m, now):
 
 
 def mailbox_rows(boxes):
-    head = ["Sender", "Status", "Provider", "Pool", "Sent today", "Daily cap", "Warm-up day", "Bounce % (14d)"]
+    head = ["Sender", "Status", "Provider", "Pool", "Cold sent today", "Daily cap", "Warm-up day", "Bounce % (14d)",
+            "Warm-Up Sent Today", "Peer Replies Sent Today", "Pending Reply Queue", "Spam Rescues"]
     return [head] + [[b["sender"], b["status"], b["provider"], b["pool"], b["sent_today"], b["daily_cap"],
-                      b["warmup_day"], b["bounce_rate_14d_pct"]] for b in boxes]
+                      b["warmup_day"], b["bounce_rate_14d_pct"], b["warmup_sent"], b["peer_replies"], b["pending_queue"],
+                      b["spam_rescues"]] for b in boxes]
 
 
 def brain_rows(angles):

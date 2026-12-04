@@ -83,15 +83,15 @@ def test_x14_step2_warmup_token_and_own_mailbox_are_ignored(pg, monkeypatch):
     assert one(pg, "SELECT count(*) FROM approval_queue") == 0
 
 
-def test_step3_ooo_reschedules_followup_to_return_date_plus_one_business_day(pg):
+def test_step3_ooo_reschedules_followup_to_return_date_plus_two_days(pg):
     sid, (lid,) = world(pg)
     mail = inbound("p1@co1.example", subject="Out of Office: Re: Quick question", body="I am away, back on 20 March.",
                    Auto_Submitted="auto-replied", In_Reply_To="<o1@gmail.example>")
     out, c = run(pg, sid, mail)
     assert out == "OOO_RESCHEDULED" and not c.alerts
-    assert one(pg, "SELECT next_send_at_utc::date FROM leads WHERE id = %s", lid).isoformat() == "2026-03-23"
+    assert one(pg, "SELECT next_send_at_utc::date FROM leads WHERE id = %s", lid).isoformat() == "2026-03-22"
     assert one(pg, "SELECT status FROM leads WHERE id = %s", lid) == "CONTACTED"
-    assert one(pg, "SELECT status FROM approval_queue") == "INFO"
+    assert one(pg, "SELECT status FROM approval_queue") == "INFO" and one(pg, "SELECT intent_class FROM approval_queue") == "BOT"
 
 
 def test_step3_other_auto_replies_are_ignored_not_alerted(pg):

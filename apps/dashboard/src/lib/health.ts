@@ -44,7 +44,8 @@ export function stageText(h: Health): string {
 }
 
 /** Peer mails per day while warming (engine/warmup.py daily_volume). */
-export const rampToday = (day: number) => Math.min(2 + Math.max(day, 0), 20);
+/** PR #38 (WU2) ramp bands, shown as a range: days 1-3 -> 4-6, 4-7 -> 8-12, 8-11 -> 14-18, 12+ -> 20-25. */
+export const rampToday = (day: number) => (day <= 3 ? "4-6" : day <= 7 ? "8-12" : day <= 11 ? "14-18" : "20-25");
 
 /** The next warm-up round: the 30-minute run after midnight UTC once today's round is done, else the next run. */
 export function nextWarmup(status: string, last: string | null, now = new Date()): Date | null {

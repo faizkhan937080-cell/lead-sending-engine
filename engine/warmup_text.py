@@ -75,3 +75,16 @@ def reply_body(rng, sender_name):
     if rng.random() < 0.4:
         lines.append(render(rng.choice(CLOSERS), {}, rng.random()))
     return f"{' '.join(lines)}\n\n{_first(sender_name)}"
+
+
+FOLLOWUPS = (
+    "{Perfect|Great}, {thanks for confirming|that settles it}.", "{Good to hear|Glad that works}. {Talk soon|Speak soon}.",
+    "{Thanks again|Appreciate it}. {Will update you if anything changes|Nothing more from me for now}.",
+    "{Sounds good|All good}, {let us leave it there|that is all I needed}.",
+)
+
+
+def followup_body(rng, sender_name):
+    """One short closing line for the second turn of a thread."""
+    from copy_engine.spintax import render
+    return f"{render(rng.choice(FOLLOWUPS), {}, rng.random())}\n\n{_first(sender_name)}"

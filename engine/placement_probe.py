@@ -5,6 +5,7 @@ read from INBOX and Spam; the folder it sits in is the placement of the SENDER, 
 A warm-up mail found in Spam is first recorded as SPAM (honest data), then rescued to INBOX (Not Spam).
 Mailboxes are opened with a random 15-45 s pause between them.
 """
+import hashlib
 import random
 from email.utils import parseaddr
 
@@ -15,6 +16,7 @@ from inbox.imap_fetch import ImapBox
 from senders import sender_state
 
 MAX_PER_FOLDER = 40
+STAR_SHARE = 35               # percent of received warm-up mail that gets a star
 
 
 def scan_box(box, env=None):
@@ -27,10 +29,14 @@ def scan_box(box, env=None):
             mid, token = headers.get("message-id", ""), headers.get(TOKEN_HEADER.lower())
             if not mid or not is_warmup_message(mid, token, env):
                 continue
+            star = int(hashlib.sha256(mid.encode()).hexdigest()[:8], 16) % 100 < STAR_SHARE
+            rescued = kind == "spam" and box.rescue(uid, star)
+            if kind == "inbox":
+                box.mark("inbox", uid, star)                       # read, ~35% starred: positive engagement
             found.append({"from": parseaddr(headers.get("from", ""))[1].lower(), "mid": mid,
                           "subject": headers.get("subject", "hello"),
                           "placement": seed_test.classify_folder(kind, " ".join(labels)), "uid": uid,
-                          "rescued": kind == "spam" and box.rescue(uid)})
+                          "rescued": rescued})
     return found
 
 
