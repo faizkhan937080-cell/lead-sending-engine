@@ -23,6 +23,7 @@ export async function loadAnalytics(tenant: string) {
       "count(*) FILTER (WHERE status = 'BOUNCED' AND sent_at_utc > now() - interval '14 days')::int AS bounced14, " +
       "count(*) FILTER (WHERE sent_at_utc > now() - interval '14 days')::int AS sent14 FROM outreach_messages WHERE status IN ('SENT', 'BOUNCED')");
     const r = await one(c, "SELECT count(*)::int AS total, count(*) FILTER (WHERE intent_class IN ('POSITIVE', 'REFERRAL_HOT'))::int AS positive FROM approval_queue");
+    const w = await one(c, "SELECT count(*) FILTER (WHERE kind = 'FRESH')::int AS fresh, count(*) FILTER (WHERE kind <> 'FRESH')::int AS peer FROM warmup_sends WHERE utc_date = (now() AT TIME ZONE 'UTC')::date");
     const p = await one(c, "SELECT count(*)::int AS n, count(*) FILTER (WHERE placement = 'SPAM')::int AS spam FROM seed_placement_logs WHERE tested_at_utc > now() - interval '14 days'");
     const sent = (await c.query("SELECT sent_at_utc::date::text AS day, count(*)::int AS n FROM outreach_messages WHERE status IN ('SENT', 'BOUNCED') AND sent_at_utc > now() - interval '30 days' GROUP BY 1")).rows;
     const reps = (await c.query("SELECT created_at::date::text AS day, count(*)::int AS n FROM approval_queue WHERE created_at > now() - interval '30 days' GROUP BY 1")).rows;
@@ -31,7 +32,7 @@ export async function loadAnalytics(tenant: string) {
     const angles = (await c.query("SELECT angle_id, sum(sent_count)::int AS sent, sum(positive_replies)::int AS positive, sum(pipeline_usd)::float AS pipeline FROM copy_brain_stats GROUP BY angle_id ORDER BY sum(pipeline_usd) DESC, sum(positive_replies) DESC LIMIT 8")).rows;
     return {
       kpi: {
-        sentToday: num(s.today), email1: num(s.email1), followups: num(s.followups), replies: num(r.total), positive: num(r.positive),
+        sentToday: num(s.today), warmupToday: num(w.fresh), peerToday: num(w.peer), email1: num(s.email1), followups: num(s.followups), replies: num(r.total), positive: num(r.positive),
         bouncePct: num(s.sent14) ? Math.round((1000 * num(s.bounced14)) / num(s.sent14)) / 10 : 0,
         spamPct: num(p.n) ? Math.round((1000 * num(p.spam)) / num(p.n)) / 10 : null,
       },

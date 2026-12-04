@@ -23,9 +23,11 @@ describe("parseBulk", () => {
     expect(parseBulk(`nope | ${PW}`)[0].error).toBe("BAD_EMAIL");
     expect(parseBulk(`a@gmail.com | ${PW} | A | IN | x`)[0].error).toBe("BAD_CAP");
   });
-  it("skips blank lines, keeps at most 25, flags a repeated email", () => {
+  it("skips blank lines, never drops a line (26+ marked OVER_LIMIT), flags a repeated email", () => {
     expect(parseBulk("\n\n")).toHaveLength(0);
-    expect(parseBulk(Array.from({ length: 40 }, (_, i) => `m${i}@gmail.com | ${PW}`).join("\n"))).toHaveLength(25);
+    const many = parseBulk(Array.from({ length: 40 }, (_, i) => `m${i}@gmail.com | ${PW}`).join("\n"));
+    expect(many).toHaveLength(40);
+    expect(many.filter((r) => r.error === "OVER_LIMIT")).toHaveLength(15);
     const d = duplicates(parseBulk(`a@gmail.com | ${PW}\na@gmail.com | ${PW}`));
     expect(d[1].error).toBe("DUPLICATE_LINE");
   });
@@ -41,13 +43,13 @@ describe("bulkAdd", () => {
     promote: async () => ({ code: "WARMUP_SET" }),
   };
   it("one failing line never stops the others, and every line gets a clear result", async () => {
-    const out = await bulkAdd(actor(), text, deps as never);
+    const out = await bulkAdd(actor(), text, deps as never, async () => undefined);
     expect(out.map((o) => [o.email, o.ok, o.reason])).toEqual([
       ["ok@gmail.com", true, "WARMUP, cap 5, US"], ["short@gmail.com", false, "BAD_PASSWORD_LENGTH_3"],
       ["badlogin@gmail.com", false, "SMTP_FAILED"], ["boom@gmail.com", false, "ERROR"]]);
   });
   it("never puts the password in any result", async () => {
-    expect(JSON.stringify(await bulkAdd(actor(), text, deps as never))).not.toContain("abcdefgh");
+    expect(JSON.stringify(await bulkAdd(actor(), text, deps as never, async () => undefined))).not.toContain("abcdefgh");
   });
 });
 

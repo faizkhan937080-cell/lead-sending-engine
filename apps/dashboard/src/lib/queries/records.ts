@@ -25,7 +25,7 @@ export async function loadAudit(tenant: string, before?: number) {
 
 export async function loadMirror(tenant: string) {
   return withTenant(tenant, async (c) => {
-    const r = (await c.query("SELECT updated_at, rollup_date_utc FROM dashboard_daily_rollups ORDER BY rollup_date_utc DESC LIMIT 1")).rows[0];
+    const r = (await c.query("SELECT coalesce((metrics_json->>'mirror_exported_at')::timestamptz, updated_at) AS updated_at, rollup_date_utc FROM dashboard_daily_rollups ORDER BY rollup_date_utc DESC LIMIT 1")).rows[0];
     const cmds = (await c.query("SELECT command, status, finished_at_utc FROM dashboard_commands ORDER BY id DESC LIMIT 8")).rows;
     return { exportedAt: r?.updated_at ?? null, configured: Boolean(process.env.SENDING_MIRROR_SHEET_ID), cmds };
   }, true);

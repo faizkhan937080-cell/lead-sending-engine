@@ -12,7 +12,7 @@ export function FunnelCard({ funnel, today, all, capacityPct }: { funnel: readon
         ))}
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Warm-up mails" value={`${today.warm} / ${all.warm}`} hint="today / all time" />
+        <Stat label="Warm-Up Sent (peer)" value={`${today.warm} / ${all.warm}`} hint="today / all time" />
         <Stat label="Cold Email 1" value={`${today.e1} / ${all.e1}`} hint="today / all time" />
         <Stat label="Follow-ups" value={`${today.fu} / ${all.fu}`} hint="today / all time" />
         <Stat label="Fleet capacity used" value={`${capacityPct}%`} hint="today, active + warm-up" />

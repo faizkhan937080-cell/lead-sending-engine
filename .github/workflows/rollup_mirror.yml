@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: rollup_mirror
+  cancel-in-progress: false
+
 jobs:
   mirror:
     if: ${{ vars.ENABLE_ROLLUP_MIRROR == 'true' }}
@@ -25,6 +29,8 @@ jobs:
       LEAD_SHEET_ID: ${{ secrets.LEAD_SHEET_ID }}
       SCREENSHOTS_FOLDER_ID: ${{ secrets.SCREENSHOTS_FOLDER_ID }}
       BACKUPS_FOLDER_ID: ${{ secrets.BACKUPS_FOLDER_ID }}
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      NTFY_TOPIC_URL: ${{ secrets.NTFY_TOPIC_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

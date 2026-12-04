@@ -9,6 +9,7 @@ import { FunnelCard } from "@/components/FunnelCard";
 import { HealthChecks } from "@/components/HealthChecks";
 import { MoatCard } from "@/components/MoatCard";
 import { MasterBar } from "@/components/MasterBar";
+import { RiskShield } from "@/components/RiskShield";
 import { KillSwitch } from "@/components/KillSwitch";
 import { KpiStrip } from "@/components/KpiStrip";
 import { OpsFeed } from "@/components/OpsFeed";
@@ -23,10 +24,11 @@ import { loadCommand } from "@/lib/queries/command";
 import { loadOverview } from "@/lib/queries/overview";
 import { loadMoat } from "@/lib/queries/ml-moat";
 import { loadNtfy } from "@/lib/queries/ntfy-status";
+import { loadRisks } from "@/lib/queries/risk";
 
 export default async function CommandCenter() {
   const { tenant } = await currentActor();
-  const [o, a, ops, backups, cc, ntfy, moat] = await Promise.all([loadOverview(tenant), loadAnalytics(tenant), loadOps(tenant), loadBackups(tenant), loadCommand(tenant), loadNtfy(tenant), loadMoat(tenant).catch(() => null)]);
+  const [o, a, ops, backups, cc, ntfy, moat, risks] = await Promise.all([loadOverview(tenant), loadAnalytics(tenant), loadOps(tenant), loadBackups(tenant), loadCommand(tenant), loadNtfy(tenant), loadMoat(tenant).catch(() => null), loadRisks(tenant).catch(() => null)]);
   const m = o.metrics;
   const cap = ((m.mailboxes ?? []) as { daily_cap: number }[]).reduce((a, b) => a + (b.daily_cap || 0), 0);
   const eta = m.eta_completion_ist ? String(m.eta_completion_ist) : "n/a";
@@ -35,6 +37,7 @@ export default async function CommandCenter() {
       controls={<Dropdown label="Go to" items={[{ label: "Mailboxes", href: "/fleet" }, { label: "Replies", href: "/inbox" }, { label: "Copy Studio", href: "/copy" }, { label: "Pipeline", href: "/crm" }, { label: "Records", href: "/records" }]} />}>
       <MasterBar flags={o.flags} ntfy={ntfy.connected} backups={backups} />
       <FunnelCard funnel={cc.funnel} today={cc.sends.today} all={cc.sends.all} capacityPct={cc.fleet.capacityPct} />
+      {risks && <RiskShield alerts={risks} />}
       <HealthChecks checks={o.checks} checkedAt={cc.checkedAt} />
       <div className="grid gap-3 lg:grid-cols-2">
         <Card title="Fleet health summary"><FleetSummary f={cc.fleet} /></Card>

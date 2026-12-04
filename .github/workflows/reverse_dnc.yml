@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: reverse_dnc
+  cancel-in-progress: false
+
 jobs:
   flush:
     if: ${{ vars.ENABLE_REVERSE_DNC == 'true' }}

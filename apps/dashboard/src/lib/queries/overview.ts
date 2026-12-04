@@ -36,7 +36,7 @@ export async function loadOverview(tenant: string) {
     const flags = Object.fromEntries((await c.query("SELECT key, value FROM system_config WHERE key IN ('GLOBAL_SEND_ENABLED', 'DRY_RUN', 'APPROVAL_MODE')")).rows.map((r) => [r.key, r.value === "true"]));
     const unread = await one(c, "SELECT count(*)::int AS n FROM approval_queue WHERE status = 'PENDING' AND read_at_utc IS NULL AND archived_at_utc IS NULL");
     const crm = (await c.query("SELECT coalesce(deal_stage, 'NONE') AS stage, count(*)::int AS n FROM leads WHERE deal_stage IS NOT NULL GROUP BY 1")).rows;
-    const senders = (await c.query("SELECT status, count(*)::int AS n FROM sender_accounts WHERE status <> 'REMOVED' GROUP BY 1")).rows;
+    const senders = (await c.query("SELECT status, count(*)::int AS n FROM v_live_senders GROUP BY 1")).rows;
     const sync = await one(c, "SELECT max(last_synced_at) AS at FROM sync_checkpoints WHERE tab_name <> 'Do_Not_Contact'");
     const countries = (await c.query("SELECT CASE upper(l.country_iso2) WHEN 'GB' THEN 'UK' ELSE upper(l.country_iso2) END AS country, count(*) FILTER (WHERE m.status IN ('SENT', 'BOUNCED'))::int AS sent, count(*) FILTER (WHERE m.status = 'BOUNCED')::int AS bounced, count(DISTINCT l.id) FILTER (WHERE l.status IN ('REPLIED', 'PAUSED_REFERRAL'))::int AS replied FROM outreach_messages m JOIN leads l ON l.id = m.lead_id WHERE m.sent_at_utc > now() - interval '14 days' GROUP BY 1")).rows;
     const total = await one(c, "SELECT count(*)::int AS n FROM outreach_messages WHERE status IN ('SENT', 'BOUNCED')");

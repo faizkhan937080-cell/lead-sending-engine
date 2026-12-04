@@ -7,7 +7,7 @@ block so old rows are blanked by the same call. Nothing that looks like an email
 import re
 
 TABS = ("Overview_KPIs", "Mailbox_Health", "Copy_Brain_Stats", "System_Problems_Log")
-ROWS, COLS = 60, 8
+ROWS, COLS = 60, 12                                 # PR #42: Mailbox_Health has 12 columns
 _EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[A-Za-z]{2,}")
 
 
@@ -17,7 +17,8 @@ class PiiError(ValueError):
 
 def overview(m, now):
     rows = [["Metric", "Value"], ["Updated (UTC)", now.strftime("%Y-%m-%d %H:%M")],
-            ["Emails sent today", m["emails_sent_today"]], ["Sent in last 60 min", m["emails_sent_last_60m"]],
+            ["Cold Sent Today", m["emails_sent_today"]], ["Warm-Up Sent Today", m.get("warmup_sent_today", 0)],
+            ["Peer Replies Today", m.get("warmup_replies_today", 0)], ["Sent in last 60 min", m["emails_sent_last_60m"]],
             ["Average gap (seconds)", m["avg_gap_seconds"] if m["avg_gap_seconds"] is not None else ""],
             ["Leads still due", m["leads_still_due"]], ["ETA to finish (IST)", m["eta_completion_ist"] or ""]]
     rows += [[f"Sent today: {c}", n] for c, n in m["country_split"].items()]

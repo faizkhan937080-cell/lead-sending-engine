@@ -20,11 +20,14 @@ export async function enqueue(
 }
 
 /** Best effort, after COMMIT: start the worker now. The 15-minute schedule is the safety net. */
-export async function wakeWorker(env = process.env, doFetch: typeof fetch = fetch): Promise<boolean> {
+export const wakeWorker = (env = process.env, doFetch: typeof fetch = fetch) => dispatchWorkflow("dashboard_commands.yml", env, doFetch);
+
+/** PR #42: start one allow-listed workflow on main (Re-run Health Check uses risk_sentinel.yml). */
+export async function dispatchWorkflow(file: "dashboard_commands.yml" | "risk_sentinel.yml", env = process.env, doFetch: typeof fetch = fetch): Promise<boolean> {
   const { GITHUB_DISPATCH_TOKEN: token, GITHUB_REPO: repo } = env;
   if (!token || !repo) return false;
   try {
-    const url = `https://api.github.com/repos/${repo}/actions/workflows/dashboard_commands.yml/dispatches`;
+    const url = `https://api.github.com/repos/${repo}/actions/workflows/${file}/dispatches`;
     const res = await doFetch(url, {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json" },

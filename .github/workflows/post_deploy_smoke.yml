@@ -1,0 +1,45 @@
+name: post_deploy_smoke
+
+# PR #42: after a push to main, wait for the Vercel deploy and call /api/health/env. Any critical failure opens a
+# CRITICAL DEPLOY_SMOKE (or MODEL_404) alert in system_risk_alerts and pushes ntfy; a clean pass resolves it.
+# Needs the secret HEALTH_CHECK_TOKEN (same value in Vercel). Without it the check is skipped, never faked.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: post_deploy_smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      NTFY_TOPIC_URL: ${{ secrets.NTFY_TOPIC_URL }}
+      HEALTH_CHECK_TOKEN: ${{ secrets.HEALTH_CHECK_TOKEN }}
+      HEALTH_URL: ${{ vars.DASHBOARD_URL || 'https://send.itcodlab.com' }}/api/health/env
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Check the live deploy
+        run: |
+          if [ -z "$HEALTH_CHECK_TOKEN" ]; then echo "HEALTH_CHECK_TOKEN not set: smoke check skipped"; exit 0; fi
+          sleep 120
+          for i in 1 2 3 4 5; do
+            code=$(curl -s -o health.json -w '%{http_code}' -H "x-health-token: $HEALTH_CHECK_TOKEN" "$HEALTH_URL" || echo 000)
+            [ "$code" = "200" ] && break
+            sleep 60
+          done
+          result=$(python -m tools.health_verdict health.json "$code")
+          echo "smoke result: $result"
+          if [ "$result" = "OK" ]; then python -m ops.risk_sentinel smoke-ok; else python -m ops.risk_sentinel smoke-fail "$result"; exit 1; fi

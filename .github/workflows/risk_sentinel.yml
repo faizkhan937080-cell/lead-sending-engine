@@ -1,0 +1,31 @@
+name: risk_sentinel
+
+# PR #42: runtime Risk Shield sweep (cron stall, stuck queues, auth spikes, mirror drift) into system_risk_alerts.
+# Also runs at the end of rollup_mirror and health_digest. New CRITICAL alerts push to ntfy (zero PII).
+on:
+  schedule:
+    - cron: "25 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: risk_sentinel
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      NTFY_TOPIC_URL: ${{ secrets.NTFY_TOPIC_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m ops.risk_sentinel
