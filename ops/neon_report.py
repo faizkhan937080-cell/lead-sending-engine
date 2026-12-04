@@ -27,6 +27,14 @@ def _warmup_lines(conn):
                                 "count(*) FILTER (WHERE sent_at_utc IS NULL AND reply_after <= now()) FROM warmup_reply_queue").fetchone()))
     out.append("== placement (placement, rescued, n)")
     out += [f"{p} {r} {n}" for p, r, n in conn.execute("SELECT placement, rescued, count(*) FROM seed_placement_logs GROUP BY 1, 2 ORDER BY 1, 2")]
+    out.append("== placement checks per mailbox (handle, n, last)")
+    out += [f"{h} {n} {t}" for h, n, t in conn.execute(
+        "SELECT split_part(s.email, '@', 1), count(p.id), max(p.tested_at_utc) FROM sender_accounts s "
+        "LEFT JOIN seed_placement_logs p ON p.sender_id = s.id WHERE s.status <> 'REMOVED' GROUP BY 1 ORDER BY 1")]
+    out.append("== warmup_sends today (handle, kind, n)")
+    out += [f"{h} {k} {n}" for h, k, n in conn.execute(
+        "SELECT split_part(s.email, '@', 1), w.kind, count(*) FROM warmup_sends w JOIN sender_accounts s ON s.id = w.sender_id "
+        "WHERE w.utc_date = (now() AT TIME ZONE 'UTC')::date GROUP BY 1, 2 ORDER BY 1, 2")]
     return out
 
 

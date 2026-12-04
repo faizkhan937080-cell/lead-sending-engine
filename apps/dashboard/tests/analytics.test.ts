@@ -27,6 +27,8 @@ describe.skipIf(!URL_)("PR #26 queries against Postgres", () => {
     const d = (await loadFleetDetail("agency_self"))(sid);
     expect(d).toMatchObject({ checks: 4, rescues: 1, spam: 1, inboxPct: 75, queued: 1, totalSent: 0 });
     expect(d.spanDays).toBeGreaterThan(5);
+    await w.seed("UPDATE sender_accounts SET last_warmup_utc_date = '2026-12-04' WHERE id = $1", [sid]);
+    expect((await loadFleetDetail("agency_self"))(sid).lastWarmup).toBe("2026-12-04");
     expect(d.events.map((e) => e.what)).toContain("spam_rescued");
   });
   it("event feed shows plain numeric lines and still renders when GitHub is not configured", async () => {
