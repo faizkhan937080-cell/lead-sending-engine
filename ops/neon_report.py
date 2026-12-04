@@ -9,6 +9,27 @@ TENANT = "agency_self"
 TABLES = ("copy_angles", "copy_templates", "ml_outreach_outcomes", "ml_deliverability_snapshots", "ml_human_feedback")
 
 
+def _warmup_lines(conn):
+    """Warm-up telemetry (PR #38 audit): numbers only, never an address or text."""
+    out = ["== warm-up mailboxes (handle, last_warmup_utc_date, daily_sent_utc, cold cap)"]
+    for h, d, n, cap in conn.execute("SELECT split_part(split_part(email, '@', 1), '.', 1), last_warmup_utc_date, daily_sent_utc, daily_limit "
+                                     "FROM sender_accounts WHERE status IN ('WARMUP','ACTIVE','INCUBATION') ORDER BY id"):
+        out.append(f"{h} warmed_on={d} daily_sent_utc={n} cap={cap}")
+    out.append("== ops_events last 3 days (kind, events, total n)")
+    out += [f"{k} {c} {t}" for k, c, t in conn.execute(
+        "SELECT kind, count(*), coalesce(sum(n), 0) FROM ops_events WHERE created_at_utc > now() - interval '3 days' GROUP BY 1 ORDER BY 1")]
+    out.append("== ops_events per day (UTC date, workflow runs seen)")
+    out += [f"{d} {c}" for d, c in conn.execute(
+        "SELECT created_at_utc::date, count(DISTINCT date_trunc('hour', created_at_utc)) FROM ops_events WHERE workflow = 'recovery_warmup' "
+        "GROUP BY 1 ORDER BY 1 DESC LIMIT 5")]
+    out.append("== warmup_reply_queue (total, sent, pending, due now)")
+    out.append(str(conn.execute("SELECT count(*), count(sent_at_utc), count(*) FILTER (WHERE sent_at_utc IS NULL), "
+                                "count(*) FILTER (WHERE sent_at_utc IS NULL AND reply_after <= now()) FROM warmup_reply_queue").fetchone()))
+    out.append("== placement (placement, rescued, n)")
+    out += [f"{p} {r} {n}" for p, r, n in conn.execute("SELECT placement, rescued, count(*) FROM seed_placement_logs GROUP BY 1, 2 ORDER BY 1, 2")]
+    return out
+
+
 def main():
     conn = connect()
     set_tenant_context(conn, TENANT)
@@ -18,6 +39,7 @@ def main():
         out.append(f"{h} {st} day={d} wiped={wiped}")
     out.append("== leads by status")
     out += [f"{s} {n}" for s, n in conn.execute("SELECT status, count(*) FROM leads GROUP BY 1 ORDER BY 1")]
+    out += _warmup_lines(conn)
     out.append("== last backup")
     row = conn.execute("SELECT created_at_utc, status, slot_used, size_bytes, left(sha256_checksum, 12), verified "
                        "FROM backup_runs ORDER BY id DESC LIMIT 1").fetchone()
