@@ -241,6 +241,7 @@ apps/dashboard/                      Next.js App Router + Tailwind + pg (send.it
   src/lib/crypto/fernet.ts           encrypt only; tokens are read by db/vault.py
 ops/dashboard_commands.py + command_handlers.py   runs rows of dashboard_commands (APPROVE_SEND, REVERSE_DNC, SYNC_NOW, ERASE_LEAD)
 ops/recovery_warmup.py               recovery.reconcile, then warm_round only while sending is on and DRY_RUN is off
+ops/tick_lease.py                    PR #45 lease row in system_config (take/release in short transactions); replaces the session advisory lock that broke on the Neon pooler
 ops/health_probes.py                 guard_ok, compliance_ok, drive_ok written into the rollup (diagnostics bar)
 db/migrations/005_dashboard.sql      approval_queue read/tag/archive/snooze, leads deal + subsequence columns,
                                      table dashboard_commands (the 20th table, RLS on), cursor indexes

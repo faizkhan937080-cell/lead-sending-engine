@@ -216,3 +216,9 @@ APPROVED-BY-FAIZ: 2026-12-04 owner spec "PR #41" asks to wire the Bug-Risk Shiel
 - Guard: bug_risk_checks SOFT_DELETE now also fails a PR that adds INSERT INTO sender_accounts without ON CONFLICT, or a raw SELECT on sender_accounts without v_live_senders/REMOVED/id filter.
 - Tests: vitest menu-place-p0 + remove/re-add DB tests, pytest guard test. safety_guard.py and the graduation floor untouched; 0 leads APPROVED.
 - Found while diagnosing (no code bug): dexter was already in WARMUP (first paste worked, the page was stale); simrun was never added.
+## PR #45 - 2026-12-05 - Repair: recovery tick COMMIT failure, IMAP heartbeat gap (freeze lifted by the owner for this repair)
+- Fixed: recovery_warmup failed on 7 of the last 8 runs after ~8 min with "InternalError: received 2 results from command 'COMMIT'". Cause: PR #42 held a session advisory lock on one pooled connection for the whole tick, which the Neon pooler (PgBouncer transaction mode) does not support (Deviation S6). The failed exit also skipped ml_capture and showed red CI.
+- Changed: ops/tick_lease.py (new) = a system_config lease taken and freed in two short transactions, auto-expires after 36 min if a tick dies; ops/recovery_warmup.py uses it and always releases it.
+- Changed: apps/cron-dispatcher plan runs imap_watcher every 15 min (was every 2 h, so the dashboard heartbeat R5 went red after 30 min); rollup_mirror stays every 2 h. The owner must paste the new worker.js into the Cloudflare Worker and add the cron.
+- Guard: tests/test_pr45_tick_lease.py fails any Python file that uses pg_advisory_lock/pg_try_advisory_lock/pg_advisory_unlock (session level); tests/test_pr45_cron_plan.py fails if imap_watcher runs slower than the 30-min heartbeat limit, if wrangler and worker plans differ, or if more than 5 crons are declared.
+- Not changed: safety/, tools/, ci_gate.yml, DRY_RUN, APPROVAL_MODE, GLOBAL_SEND_ENABLED. 0 leads APPROVED.

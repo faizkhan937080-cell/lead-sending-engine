@@ -4,7 +4,8 @@
 // Vars: GITHUB_REPO = "faizkhan937080-cell/lead-sending-engine". Nothing is logged except the workflow name and HTTP status.
 const PLAN = {
   "*/30 * * * *": ["recovery_warmup.yml"],
-  "17 */2 * * *": ["rollup_mirror.yml", "imap_watcher.yml"],
+  "*/15 * * * *": ["imap_watcher.yml"], // PR #45: dashboard heartbeat R5 goes red after 30 min without IMAP activity
+  "17 */2 * * *": ["rollup_mirror.yml"],
   "30 15 * * *": ["health_digest.yml"], // 21:00 IST dead-man's switch
 };
 

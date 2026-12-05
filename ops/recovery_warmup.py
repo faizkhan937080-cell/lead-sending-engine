@@ -17,6 +17,7 @@ from engine import dispatch, ops_events, health_pause, placement_probe, recovery
 from engine.jitter import Jitter
 from engine.session import session
 from safety.kill_switch import is_global_send_enabled, read_flag
+from ops import tick_lease
 from senders import sender_state
 
 log = get_logger("ops.recovery_warmup")
@@ -79,17 +80,19 @@ def run(connect_fn, tenant_id="agency_self", *, now=None, key=None, env=None, sm
     return out
 
 
-TICK_LOCK = 72_380_342                                  # PR #42: one tick at a time (Cloudflare trigger + backup cron)
+LEASE_NAME = "RECOVERY_TICK_LEASE"                      # PR #45: a short-transaction lease, not a session lock
 
 
 def main(env=None, connect_fn=connect):
     env = os.environ if env is None else env
     try:
-        with connect_fn() as lock:                       # session lock, released when this connection closes
-            if not lock.execute("SELECT pg_try_advisory_lock(%s)", (TICK_LOCK,)).fetchone()[0]:
-                log.info("another warm-up tick is running; skipped")
-                return 0
+        if not tick_lease.take(connect_fn, LEASE_NAME):
+            log.info("another warm-up tick is running; skipped")
+            return 0
+        try:
             out = run(connect_fn, env.get("TENANT_ID", "agency_self"), key=env.get("FERNET_MASTER_KEY"), env=env)
+        finally:
+            tick_lease.release(connect_fn, LEASE_NAME)
     except Exception as exc:
         fail("ops.recovery_warmup", exc)
         return 1

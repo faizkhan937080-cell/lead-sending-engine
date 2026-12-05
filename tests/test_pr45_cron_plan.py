@@ -1,0 +1,36 @@
+"""PR #45: the Cloudflare cron plan must keep the dashboard heartbeat (R5, red after 30 min) green."""
+import pathlib
+import re
+
+DIR = pathlib.Path(__file__).resolve().parent.parent / "apps" / "cron-dispatcher"
+HEARTBEAT_LIMIT_MIN = 30
+
+
+def _plan():
+    src = (DIR / "worker.js").read_text()
+    return {m.group(1): re.findall(r'"([\w]+\.yml)"', m.group(2))
+            for m in re.finditer(r'"([^"]+)":\s*\[([^\]]*)\]', src.split("const PLAN")[1].split("};")[0])}
+
+
+def _minutes(cron):
+    m = re.match(r"\*/(\d+) \* \* \* \*$", cron)
+    return int(m.group(1)) if m else None
+
+
+def test_imap_watcher_runs_more_often_than_the_heartbeat_limit():
+    every = [_minutes(c) for c, files in _plan().items() if "imap_watcher.yml" in files]
+    assert every and min(e for e in every if e) < HEARTBEAT_LIMIT_MIN
+
+
+def test_every_planned_cron_is_declared_in_wrangler_and_back():
+    toml = (DIR / "wrangler.toml").read_text()
+    declared = set(re.findall(r'"([^"]+)"', toml.split("crons =")[1]))
+    assert declared == set(_plan())
+    assert len(declared) <= 5, "Cloudflare free plan allows 5 cron triggers"
+
+
+def test_every_planned_workflow_file_exists():
+    flows = pathlib.Path(__file__).resolve().parent.parent / ".github" / "workflows"
+    for files in _plan().values():
+        for f in files:
+            assert (flows / f).exists(), f
