@@ -17,7 +17,7 @@ from db.connection import connect, set_tenant_context
 from safety.freemail import domain_of
 from sync import mx_lookup
 from sync.batch_writer import process_rows
-from sync.checkpoint import locate_cursor, read_checkpoint, row_hash, write_checkpoint
+from sync.checkpoint import locate_cursor, read_checkpoint, row_hash, touch_checkpoint, write_checkpoint
 from sync.sheet_mapping import email_of
 
 BATCH_ROWS = 500
@@ -65,6 +65,8 @@ def run_sync(connect_fn, client, sheet_id, tab=DEFAULT_TAB, tenant_id="agency_se
         headers, rows = client.read_rows(tab, cursor + 1, BATCH_ROWS)
         filled = [i for i, r in enumerate(rows) if any(str(c).strip() for c in r)]
         if not filled:
+            with connect_fn() as conn:                  # PR #48: nothing new is still a healthy, fresh sync (dashboard S7)
+                touch_checkpoint(conn, sheet_id, tab)
             break
         rows = rows[: filled[-1] + 1]
         mx, fresh = resolve_mx_info(connect_fn, headers, rows, resolver)

@@ -62,7 +62,7 @@ def test_x20_backup_is_encrypted_gzip_jsonl_with_a_manifest_and_encrypted_creden
     populate(pg)
     out, drive, _ = do_backup(pg)
     name, blob = drive.files[out["file_id"]]
-    assert name == "lse-backup-20260310-1500.jsonl.gz.enc" and b"faiz" not in blob
+    assert name == "lse-backup-20260310-1500.jsonl.gz.enc" and blob.startswith(b"gAAAA")
     lines = gzip.decompress(vault._fernet(KEY).decrypt(blob)).decode().splitlines()
     manifest = json.loads(lines[-1])
     assert manifest["manifest"] and manifest["counts"]["leads"] == 2 and manifest["counts"]["outreach_messages"] == 2
@@ -77,7 +77,7 @@ def test_x20_bodies_older_than_90_days_are_cleared_only_after_the_upload(pg):
     assert bodies == {"<old@gmail.example>": True, "<new@gmail.example>": False}
     assert one(pg, "SELECT reply_full_text IS NULL FROM approval_queue") is True and out["cleared"] == 2
     _, blob = drive.files[out["file_id"]]
-    assert b"old" not in blob                                             # sanity: it is encrypted
+    assert blob.startswith(b"gAAAA")                                      # sanity: it is a Fernet token (random bytes can contain "old" by chance)
     assert restore_test.verify(blob, KEY)["leads"] == 2
     rows = gzip.decompress(vault._fernet(KEY).decrypt(blob)).decode()
     assert '"body_text": "body"' in rows and rows.count('"body_text": "body"') == 2    # bodies live on in the backup

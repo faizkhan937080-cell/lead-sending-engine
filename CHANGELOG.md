@@ -222,3 +222,8 @@ APPROVED-BY-FAIZ: 2026-12-04 owner spec "PR #41" asks to wire the Bug-Risk Shiel
 - Changed: apps/cron-dispatcher plan runs imap_watcher every 15 min (was every 2 h, so the dashboard heartbeat R5 went red after 30 min); rollup_mirror stays every 2 h. The owner must paste the new worker.js into the Cloudflare Worker and add the cron.
 - Guard: tests/test_pr45_tick_lease.py fails any Python file that uses pg_advisory_lock/pg_try_advisory_lock/pg_advisory_unlock (session level); tests/test_pr45_cron_plan.py fails if imap_watcher runs slower than the 30-min heartbeat limit, if wrangler and worker plans differ, or if more than 5 crons are declared.
 - Not changed: safety/, tools/, ci_gate.yml, DRY_RUN, APPROVAL_MODE, GLOBAL_SEND_ENABLED. 0 leads APPROVED.
+## PR #48 - 2026-12-05 - Repair: false stale Sheet-sync alarm, silent Drive probe
+- Fixed: sync.yml ran daily and succeeded, but the dashboard (S7) showed "Synced 50 h ago" because sync_checkpoints.last_synced_at only moved when new rows arrived. sync/checkpoint.touch_checkpoint now refreshes the time (row and hash unchanged) when a run finds no new rows.
+- Changed: ops/health_probes logs the error TYPE (no message, no secrets) when the Drive probe cannot run, so "Could not be checked" (X6) has a reason in the rollup_mirror log. Drive sharing itself is fine: the service account is already Editor on the Extraction sheet, Lead Sending Screenshots and Lead Sending Backups.
+- Tests: tests/test_pr48_sync_heartbeat.py. safety/, tools/ and ci_gate.yml untouched.
+- Fixed (PR #48): tests/test_backup.py checked that the random Fernet ciphertext does not contain the bytes "old"/"faiz", which failed by chance (~1 in 300 runs, it failed the PR #48 gate once); it now checks the token prefix instead.
