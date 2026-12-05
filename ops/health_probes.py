@@ -8,9 +8,12 @@ drive_ok       the service account may edit the Extraction Sheet, Screenshots/ a
 """
 import os
 
+from core.logger import get_logger
 from ops.ntfy_notifier import resolve_url
 from safety.preflight import OK, check_drive
 from safety.safety_guard import verify_guard_integrity
+
+log = get_logger("ops.health_probes")
 
 
 def probe(env=None, drive=None):
@@ -22,6 +25,7 @@ def probe(env=None, drive=None):
         from adapters.google_drive import DriveAdapter, resource_ids
         checks = check_drive(drive or DriveAdapter.from_env(env), resource_ids(env))
         out["drive_ok"] = all(c.status == OK for c in checks)
-    except Exception:
+    except Exception as exc:                            # PR #48: "could not be checked" must say why (type only, no secrets)
+        log.warning("drive probe could not run", error=type(exc).__name__)
         out["drive_ok"] = None
     return out

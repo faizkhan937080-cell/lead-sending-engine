@@ -35,6 +35,12 @@ def write_checkpoint(conn, sheet_id, tab, last_row, last_hash):
         (sheet_id, tab, last_row, last_hash))
 
 
+def touch_checkpoint(conn, sheet_id, tab):
+    """PR #48: a sync that found no new rows still ran fine; refresh last_synced_at (row and hash stay as they are)."""
+    conn.execute("UPDATE sync_checkpoints SET last_synced_at = now() WHERE sheet_id = %s AND tab_name = %s",
+                 (sheet_id, tab))
+
+
 def locate_cursor(client, tab, last_row, last_hash):
     """Row number to continue after. Heals a shifted sheet by finding the remembered row."""
     if last_row <= 1 or not last_hash:
