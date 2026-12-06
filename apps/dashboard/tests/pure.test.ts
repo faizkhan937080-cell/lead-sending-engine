@@ -59,7 +59,7 @@ describe("OS4 agent endpoint", () => {
   });
 });
 
-describe("labels", () => { it("shows warm-up day", () => { expect(statusLabel("WARMUP", 4)).toBe("WARMUP Day 4/21"); expect(statusLabel("ACTIVE", 0)).toBe("ACTIVE"); }); });
+describe("labels", () => { it("shows warm-up day", () => { expect(statusLabel("WARMUP", 4)).toBe("WARMUP Day 4/14"); expect(statusLabel("ACTIVE", 0)).toBe("ACTIVE"); }); });
 
 import { reasonText } from "../src/lib/queries/copy";
 
