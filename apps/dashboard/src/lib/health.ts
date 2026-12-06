@@ -39,7 +39,7 @@ export function graduation(h: Health) {
 }
 
 export function stageText(h: Health): string {
-  if (h.status === "WARMUP") return graduation(h).passed ? "READY" : `WARMUP Day ${h.warmupDay}/21`;
+  if (h.status === "WARMUP") return graduation(h).passed ? "READY" : `WARMUP Day ${h.warmupDay}/${GATE.days}`;
   return h.status;
 }
 

@@ -227,3 +227,6 @@ APPROVED-BY-FAIZ: 2026-12-04 owner spec "PR #41" asks to wire the Bug-Risk Shiel
 - Changed: ops/health_probes logs the error TYPE (no message, no secrets) when the Drive probe cannot run, so "Could not be checked" (X6) has a reason in the rollup_mirror log. Drive sharing itself is fine: the service account is already Editor on the Extraction sheet, Lead Sending Screenshots and Lead Sending Backups.
 - Tests: tests/test_pr48_sync_heartbeat.py. safety/, tools/ and ci_gate.yml untouched.
 - Fixed (PR #48): tests/test_backup.py checked that the random Fernet ciphertext does not contain the bytes "old"/"faiz", which failed by chance (~1 in 300 runs, it failed the PR #48 gate once); it now checks the token prefix instead.
+## PR #49 - 2026-12-06 - Repair: wrong warm-up day total on the dashboard
+- Fixed: Mailboxes and Command Center showed "WARMUP Day n/21" while graduation (engine/graduation.py, GATE.days) needs 14 days and the "Next to graduate" line said n/14. Labels now use GATE.days. tests/test_pr49_day_label.py fails if the dashboard day count and the engine rule ever differ or a number is hard-coded again.
+- Note: a mailbox's day counter does not advance on a UTC day when it had recent spam placement (engine/warmup.py `held`); that is by design, not a bug.

@@ -27,7 +27,7 @@ describe("graduation meter (same rule as engine/graduation.py)", () => {
     const g = graduation(base);
     expect(g.passed).toBe(false);
     expect(g.reasons.join(" ")).toContain("no placement data yet");
-    expect(stageText(base)).toBe("WARMUP Day 3/21");
+    expect(stageText(base)).toBe("WARMUP Day 3/14");
   });
   it("passes only with 14 days, 10 checks over 14 days and 95% inbox", () => {
     const ok = { ...base, warmupDay: 14, checks: 12, spanDays: 15, inboxPct: 95 };
