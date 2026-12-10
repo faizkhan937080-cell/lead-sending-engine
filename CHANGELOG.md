@@ -230,3 +230,7 @@ APPROVED-BY-FAIZ: 2026-12-04 owner spec "PR #41" asks to wire the Bug-Risk Shiel
 ## PR #49 - 2026-12-06 - Repair: wrong warm-up day total on the dashboard
 - Fixed: Mailboxes and Command Center showed "WARMUP Day n/21" while graduation (engine/graduation.py, GATE.days) needs 14 days and the "Next to graduate" line said n/14. Labels now use GATE.days. tests/test_pr49_day_label.py fails if the dashboard day count and the engine rule ever differ or a number is hard-coded again.
 - Note: a mailbox's day counter does not advance on a UTC day when it had recent spam placement (engine/warmup.py `held`); that is by design, not a bug.
+## PR #50 - 2026-12-10 - Warm-up: held days count toward the day counter
+- Changed: engine/warmup.py _open_day: a mailbox held by a SPAM placement in the last 3 days now advances warmup_day by 1 each UTC day (status unchanged, no graduation while held). Until now jenny stayed on Day 1 for 3+ days. Sends while held stay on the recovery quota.
+- Risk (owner to review): when the hold clears, the ramp band jumps to the band of the current day (e.g. Day 5 -> Day 14 band). That raises peer volume quickly after a spam problem.
+- Tests: tests/test_warmup.py (new held-day test), tests/test_pr38_warmup.py (held mailbox now day 6, was 5). safety/, tools/, ci_gate.yml untouched.
