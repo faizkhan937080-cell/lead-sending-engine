@@ -107,4 +107,7 @@ def _open_day(conn, sender, today, held, done):
         conn.execute("UPDATE sender_accounts SET warmup_day = %s, status = %s, "
                      "verified_placement_pass = (%s = 'ACTIVE'), updated_at = now() WHERE id = %s",
                      (day, status, status, sender["id"]))
+    elif sender["status"] != "ACTIVE":                 # PR #50: a held day still counts as a day; no graduation while held
+        conn.execute("UPDATE sender_accounts SET warmup_day = warmup_day + 1, updated_at = now() WHERE id = %s",
+                     (sender["id"],))
     conn.execute("UPDATE sender_accounts SET last_warmup_utc_date = %s WHERE id = %s", (today, sender["id"]))

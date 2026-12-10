@@ -123,3 +123,15 @@ def test_sd14_seed_logger_and_classifier(pg):
     assert seed_test.classify_folder("INBOX") == "PRIMARY"
     assert seed_test.classify_folder("[Gmail]/Spam") == "SPAM" and seed_test.classify_folder("Junk") == "SPAM"
     assert seed_test.classify_folder("INBOX", "CATEGORY_PROMOTIONS") == "PROMOTIONS"
+
+
+def test_a_held_day_still_counts_as_a_day_but_never_graduates(pg):
+    """PR #50: a recent SPAM placement holds the mailbox at the recovery quota, yet the day counter keeps moving."""
+    add_sender(pg, "one@gmail.com", status="WARMUP", warmup_day=3)
+    two = add_sender(pg, "two@gmail.com", status="WARMUP", warmup_day=13)
+    checks(pg, two, 12, 15)
+    pg.execute("INSERT INTO seed_placement_logs (sender_id, domain, placement, tested_at_utc) "
+               "SELECT id, 'x.example', 'SPAM', %s FROM sender_accounts WHERE email = 'one@gmail.com'", (NOW,))
+    warmup.warm_tick(pg, lambda s, m: None, NOW, env=ENV)
+    states = dict(pg.execute("SELECT email, status || ':' || warmup_day FROM sender_accounts").fetchall())
+    assert states["one@gmail.com"] == "WARMUP:4"

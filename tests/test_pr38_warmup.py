@@ -73,7 +73,7 @@ def test_wu2_a_mailbox_with_recent_spam_holds_its_day_and_sends_the_minimum(pg):
     sent = per_sender(pg)
     assert sent[a] <= warmup_plan.RECOVERY_PER_DAY[1] and sent[b] >= 6
     days = dict(pg.execute("SELECT id, warmup_day FROM sender_accounts").fetchall())
-    assert days[a] == 5 and days[b] == 6                           # the held mailbox did not climb
+    assert days[a] == 6 and days[b] == 6                           # PR #50: a held day still counts; it sends only the recovery quota
 
 
 def test_wu1_due_replies_drain_even_when_the_fresh_quota_is_used_up(pg):
