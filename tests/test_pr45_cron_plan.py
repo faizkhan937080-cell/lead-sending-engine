@@ -34,3 +34,9 @@ def test_every_planned_workflow_file_exists():
     for files in _plan().values():
         for f in files:
             assert (flows / f).exists(), f
+
+
+def test_rollup_runs_inside_the_risk_sentinel_70_minute_window():
+    """PR #51: a 2-hourly rollup made the sentinel raise CRITICAL 'Rollup runner has not run for over 70 minutes' every cycle."""
+    every = [_minutes(c) for c, files in _plan().items() if "rollup_mirror.yml" in files]
+    assert every and min(e for e in every if e) <= 30
