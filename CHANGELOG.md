@@ -230,3 +230,6 @@ APPROVED-BY-FAIZ: 2026-12-04 owner spec "PR #41" asks to wire the Bug-Risk Shiel
 ## PR #49 - 2026-12-06 - Repair: wrong warm-up day total on the dashboard
 - Fixed: Mailboxes and Command Center showed "WARMUP Day n/21" while graduation (engine/graduation.py, GATE.days) needs 14 days and the "Next to graduate" line said n/14. Labels now use GATE.days. tests/test_pr49_day_label.py fails if the dashboard day count and the engine rule ever differ or a number is hard-coded again.
 - Note: a mailbox's day counter does not advance on a UTC day when it had recent spam placement (engine/warmup.py `held`); that is by design, not a bug.
+## PR #51 - 2026-12-11 - Cron: rollup every 30 min (false CRITICAL "Rollup runner has not run for over 70 minutes")
+- Changed: apps/cron-dispatcher worker.js plan + wrangler.toml: rollup_mirror rides the */30 trigger; the 17 */2 trigger is removed (3 triggers now).
+- Test: tests/test_pr45_cron_plan.py checks rollup cadence <= 30 min. The Cloudflare Worker code and trigger list must be updated in the dashboard to match.

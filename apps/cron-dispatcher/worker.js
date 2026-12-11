@@ -3,9 +3,8 @@
 // Secrets (Cloudflare dashboard -> Worker -> Settings -> Variables): GITHUB_TOKEN (fine-grained, this repo, Actions: write).
 // Vars: GITHUB_REPO = "faizkhan937080-cell/lead-sending-engine". Nothing is logged except the workflow name and HTTP status.
 const PLAN = {
-  "*/30 * * * *": ["recovery_warmup.yml"],
+  "*/30 * * * *": ["recovery_warmup.yml", "rollup_mirror.yml"], // PR #51: rollup every 30 min (risk sentinel alerts after 70 min)
   "*/15 * * * *": ["imap_watcher.yml"], // PR #45: dashboard heartbeat R5 goes red after 30 min without IMAP activity
-  "17 */2 * * *": ["rollup_mirror.yml"],
   "30 15 * * *": ["health_digest.yml"], // 21:00 IST dead-man's switch
 };
 
