@@ -5,8 +5,7 @@ always on `ref: main`, so the newest merged code runs and no old run can loop.
 
 | Cron (UTC) | Workflows |
 |---|---|
-| `*/30 * * * *` | `recovery_warmup.yml` (one warm-up tick) |
-| `17 */2 * * *` | `rollup_mirror.yml`, `imap_watcher.yml` |
+| `*/30 * * * *` | `recovery_warmup.yml`, `rollup_mirror.yml`, `imap_watcher.yml` (one shared database wake every 30 min: Neon free = 100 CU-h/month) |
 | `30 15 * * *` (21:00 IST) | `health_digest.yml` (dead-man's switch) |
 
 The workflows keep their own `schedule:` as a passive backup. A Postgres advisory lock plus each workflow's

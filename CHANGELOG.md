@@ -237,3 +237,8 @@ APPROVED-BY-FAIZ: 2026-12-04 owner spec "PR #41" asks to wire the Bug-Risk Shiel
 ## PR #52 - 2026-12-30 - DB connect falls back to IPv4 (all workflows failed: "Network is unreachable" to an IPv6 address)
 - Changed: db/connection.py ipv4_dsn() + connect() pins hostaddr to the host's IPv4 after the first failed attempt (host name stays for SNI/SSL).
 - Test: tests/test_connection.py (pinning, no A record, retry order).
+
+## PR #53 - 2026-12-30 - Stay inside Neon free compute (100 CU-h/month): one shared 30-min wake
+- Cause: compute 110 CU-h used by Dec 30, project paused ("exceeded the quota"), every workflow failed from 09:15Z; the 15-min IMAP trigger (PR #45) kept the DB awake.
+- Changed: worker.js/wrangler.toml/README (imap_watcher rides the */30 trigger, */15 removed), dashboard R5 limit 30 -> 45 min.
+- Test: tests/test_pr45_cron_plan.py (single shared wake), apps/dashboard/tests/pure.test.ts.
