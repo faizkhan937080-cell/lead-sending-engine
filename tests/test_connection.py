@@ -86,3 +86,32 @@ def test_apply_timeouts_sets_15s():
     conn = FakeConn()
     c.apply_timeouts(conn)
     assert conn.calls[0][1] == ("15000",)
+
+
+def test_ipv4_dsn_pins_hostaddr_and_keeps_host():
+    from db.connection import ipv4_dsn
+    fake = lambda host, port, fam, typ: [(2, 1, 6, "", ("203.0.113.7", port))]
+    out = ipv4_dsn("postgresql://u:p@ep-x-pooler.example.tech/db?sslmode=require", resolver=fake)
+    assert "hostaddr=203.0.113.7" in out and "ep-x-pooler.example.tech" in out
+
+
+def test_ipv4_dsn_none_without_a_record():
+    from db.connection import ipv4_dsn
+    def boom(*a):
+        raise OSError("no A record")
+    assert ipv4_dsn("postgresql://u:p@ep-x-pooler.example.tech/db", resolver=boom) is None
+
+
+def test_connect_retries_over_ipv4_after_first_failure(monkeypatch):
+    import psycopg
+    import db.connection as c
+    monkeypatch.setattr(c, "ipv4_dsn", lambda d: d + "&hostaddr=203.0.113.7")
+    seen = []
+    def connector(dsn, autocommit=False):
+        seen.append(dsn)
+        if len(seen) == 1:
+            raise psycopg.OperationalError("Network is unreachable")
+        return "conn"
+    env = {"DATABASE_URL": "postgresql://u:p@ep-x-pooler.example.tech/db"}
+    assert c.connect(env, connector=connector, sleep=lambda s: None) == "conn"
+    assert "hostaddr" not in seen[0] and "hostaddr=203.0.113.7" in seen[1]
