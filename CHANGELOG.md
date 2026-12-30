@@ -233,3 +233,7 @@ APPROVED-BY-FAIZ: 2026-12-04 owner spec "PR #41" asks to wire the Bug-Risk Shiel
 ## PR #51 - 2026-12-11 - Cron: rollup every 30 min (false CRITICAL "Rollup runner has not run for over 70 minutes")
 - Changed: apps/cron-dispatcher worker.js plan + wrangler.toml: rollup_mirror rides the */30 trigger; the 17 */2 trigger is removed (3 triggers now).
 - Test: tests/test_pr45_cron_plan.py checks rollup cadence <= 30 min. The Cloudflare Worker code and trigger list must be updated in the dashboard to match.
+
+## PR #52 - 2026-12-30 - DB connect falls back to IPv4 (all workflows failed: "Network is unreachable" to an IPv6 address)
+- Changed: db/connection.py ipv4_dsn() + connect() pins hostaddr to the host's IPv4 after the first failed attempt (host name stays for SNI/SSL).
+- Test: tests/test_connection.py (pinning, no A record, retry order).

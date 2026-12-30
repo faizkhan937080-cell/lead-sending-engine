@@ -7,6 +7,7 @@ and call set_tenant_context() at the start of every transaction.
 """
 import os
 import re
+import socket
 import time
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -49,11 +50,30 @@ def build_dsn(env=None):
     return urlunsplit(parts._replace(query=urlencode(query)))
 
 
+def ipv4_dsn(dsn, resolver=socket.getaddrinfo):
+    """Same DSN pinned to the host's IPv4 address (libpq hostaddr; SNI/SSL keep the host name).
+
+    GitHub runners have no IPv6. When DNS hands back IPv6 only first, connect fails with
+    "Network is unreachable"; this is the fallback. Returns None when no IPv4 record exists.
+    """
+    parts = urlsplit(dsn)
+    try:
+        info = resolver(parts.hostname, parts.port or 5432, socket.AF_INET, socket.SOCK_STREAM)
+    except OSError:
+        return None
+    if not info:
+        return None
+    query = dict(parse_qsl(parts.query))
+    query["hostaddr"] = info[0][4][0]
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
 def connect(env=None, *, connector=None, sleep=time.sleep, autocommit=False):
     """Open a connection; retry Neon cold starts after 2s, 5s, 10s (R3)."""
     dsn = build_dsn(env)
     connector = connector or psycopg.connect
     attempts = len(RETRY_DELAYS_S) + 1
+    pinned = False
     for attempt in range(1, attempts + 1):
         try:
             return connector(dsn, autocommit=autocommit)
@@ -64,6 +84,10 @@ def connect(env=None, *, connector=None, sleep=time.sleep, autocommit=False):
             wait = RETRY_DELAYS_S[attempt - 1]
             log.warning("connect failed, retrying", attempt=attempt, wait_s=wait,
                         error=type(exc).__name__)
+            if not pinned:  # first failure: retry over IPv4 (runners have no IPv6)
+                v4 = ipv4_dsn(dsn)
+                log.warning("ipv4 fallback", found=bool(v4))
+                dsn, pinned = v4 or dsn, True
             sleep(wait)
 
 
