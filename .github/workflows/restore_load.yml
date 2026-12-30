@@ -1,0 +1,30 @@
+name: restore_load
+
+# Manual only. After the Neon project was replaced: python -m db.migrate first (migrate.yml), then this loads the
+# newest encrypted Drive backup into the empty database. Sending gates are never copied (they stay safe defaults).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restore_load
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      FERNET_MASTER_KEY: ${{ secrets.FERNET_MASTER_KEY }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      BACKUPS_FOLDER_ID: ${{ secrets.BACKUPS_FOLDER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m db.restore_load
