@@ -34,7 +34,7 @@ describe("SD19 diagnostics", () => {
   it("is 8 green checks when healthy", () => { const c = evaluate(GOOD); expect(c).toHaveLength(8); expect(allHealthy(c)).toBe(true); });
   it.each([
     ["guard", { guardOk: false }, "fail"], ["compliance", { badCountry: 2 }, "fail"], ["deliver", { bouncePct: 2.1 }, "fail"],
-    ["deliver", { spamPct: 0.1 }, "fail"], ["heartbeat", { heartbeatMin: 31 }, "fail"], ["sync", { deadLetterPct: 5 }, "fail"],
+    ["deliver", { spamPct: 0.1 }, "fail"], ["heartbeat", { heartbeatMin: 46 }, "fail"], ["sync", { deadLetterPct: 5 }, "fail"],
     ["sync", { syncAgeHours: 25 }, "fail"], ["drive", { driveOk: null }, "warn"], ["dnc", { dncLag: 3, dncAgeHours: 40 }, "warn"], ["auth", { authPaused: 1 }, "fail"],
   ] as const)("%s turns %j into %s", (id, over, level) => {
     expect(evaluate({ ...GOOD, ...over }).find((c) => c.id === id)?.level).toBe(level);

@@ -14,7 +14,7 @@ const worst = (...l: Level[]): Level => (l.includes("fail") ? "fail" : l.include
 export function evaluate(i: DiagInput): Check[] {
   const compliance = worst(flag(i.complianceOk), i.badCountry > 0 ? "fail" : "ok");
   const deliver = worst(i.bouncePct >= 2 ? "fail" : "ok", i.spamPct === null ? "warn" : i.spamPct >= 0.1 ? "fail" : "ok");
-  const beat: Level = i.heartbeatMin === null ? "warn" : i.heartbeatMin < 30 ? "ok" : "fail";
+  const beat: Level = i.heartbeatMin === null ? "warn" : i.heartbeatMin < 45 ? "ok" : "fail";
   const sync: Level = i.syncAgeHours === null ? "warn" : worst(i.syncAgeHours >= 24 ? "fail" : "ok", i.deadLetterPct >= 5 ? "fail" : "ok");
   const dnc: Level = i.dncLag === 0 ? "ok" : i.dncAgeHours !== null && i.dncAgeHours < 30 ? "ok" : "warn";
   const mk = (id: string, code: string, label: string, level: Level, detail: string, href: string): Check => ({ id, code, label, level, detail, href });
