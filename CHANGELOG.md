@@ -242,3 +242,7 @@ APPROVED-BY-FAIZ: 2026-12-04 owner spec "PR #41" asks to wire the Bug-Risk Shiel
 - Cause: compute 110 CU-h used by Dec 30, project paused ("exceeded the quota"), every workflow failed from 09:15Z; the 15-min IMAP trigger (PR #45) kept the DB awake.
 - Changed: worker.js/wrangler.toml/README (imap_watcher rides the */30 trigger, */15 removed), dashboard R5 limit 30 -> 45 min.
 - Test: tests/test_pr45_cron_plan.py (single shared wake), apps/dashboard/tests/pure.test.ts.
+
+## PR #54 - 2026-12-30 - Restore a Drive backup into a new Neon project
+- Added: db/restore_load.py (parents-first insert, ON CONFLICT DO NOTHING, identity sequences moved, sending gates never copied), .github/workflows/restore_load.yml (manual).
+- Test: tests/test_restore_load.py (backup -> fresh schema round trip, gates stay safe, re-run harmless).
