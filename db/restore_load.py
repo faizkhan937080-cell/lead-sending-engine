@@ -40,19 +40,18 @@ def ordered(rows_by_table):
     return [t for t in FIRST if t in rows_by_table] + rest
 
 
-def load_table(conn, table, rows):
-    done = 0
-    for row in rows:
-        if table == "system_config":
-            if row.get("key") in GATE_KEYS:
-                continue
-            conn.execute("INSERT INTO system_config (key, value) VALUES (%s, %s) ON CONFLICT (key) DO UPDATE "
-                         "SET value = EXCLUDED.value, updated_at = now()", (row["key"], row["value"]))
-        else:
-            conn.execute(f"INSERT INTO {table} SELECT * FROM json_populate_record(NULL::{table}, %s::json) "
-                         "ON CONFLICT DO NOTHING", (json.dumps(row),))
-        done += 1
-    return done
+def load_table(conn, table, rows, batch=500):
+    """Insert in batches of `batch` rows (one round trip each; a row-by-row load over Neon took > 10 min)."""
+    if table == "system_config":
+        for row in rows:
+            if row.get("key") not in GATE_KEYS:
+                conn.execute("INSERT INTO system_config (key, value) VALUES (%s, %s) ON CONFLICT (key) DO UPDATE "
+                             "SET value = EXCLUDED.value, updated_at = now()", (row["key"], row["value"]))
+        return sum(1 for r in rows if r.get("key") not in GATE_KEYS)
+    for i in range(0, len(rows), batch):
+        conn.execute(f"INSERT INTO {table} SELECT * FROM json_populate_recordset(NULL::{table}, %s::json) "
+                     "ON CONFLICT DO NOTHING", (json.dumps(rows[i:i + batch]),))
+    return len(rows)
 
 
 def fix_sequences(conn, tables):

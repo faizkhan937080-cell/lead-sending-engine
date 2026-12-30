@@ -246,3 +246,6 @@ APPROVED-BY-FAIZ: 2026-12-04 owner spec "PR #41" asks to wire the Bug-Risk Shiel
 ## PR #54 - 2026-12-30 - Restore a Drive backup into a new Neon project
 - Added: db/restore_load.py (parents-first insert, ON CONFLICT DO NOTHING, identity sequences moved, sending gates never copied), .github/workflows/restore_load.yml (manual).
 - Test: tests/test_restore_load.py (backup -> fresh schema round trip, gates stay safe, re-run harmless).
+
+## PR #55 - 2026-12-30 - restore_load batches
+- Changed: db/restore_load.py load_table inserts 500 rows per statement (json_populate_recordset). Test: tests/test_restore_load.py.
